@@ -1,0 +1,22 @@
+name: Task
+description: Track engineering work
+title: "[Task]: "
+labels: ["task"]
+body:
+  - type: textarea
+    id: objective
+    attributes:
+      label: Objective
+      description: What needs to be done?
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Link related issues, docs, or decisions.
+  - type: textarea
+    id: checklist
+    attributes:
+      label: Checklist
+      description: Add concrete implementation and verification steps.
