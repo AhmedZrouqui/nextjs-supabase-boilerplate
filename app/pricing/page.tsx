@@ -1,43 +1,27 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
-import { Alert } from "@/components/notifications/alert";
 import { SubmitButton } from "@/components/forms/submit-button";
+import { MarketingFooter } from "@/components/marketing/marketing-footer";
+import { MarketingHeader } from "@/components/marketing/marketing-header";
+import { PageHero } from "@/components/marketing/page-hero";
+import { Alert } from "@/components/notifications/alert";
+import { pricingPlans } from "@/lib/marketing/content";
 import { getPlanLabel } from "@/lib/billing/entitlements";
 import {
   getCurrentSubscription,
   isActiveSubscription,
 } from "@/lib/billing/subscription";
+import { absoluteUrl } from "@/lib/seo/site";
 
-const plans = [
-  {
-    name: "Free",
-    price: "$0",
-    description: "Use the starter locally and customize it for your product.",
-    features: [
-      "Next.js App Router",
-      "Supabase Auth and profiles",
-      "Dashboard shell",
-      "Legal and docs placeholders",
-    ],
-    cta: "View on GitHub",
-    href: "https://github.com/ahmedzrouqui/nextjs-supabase-boilerplate",
-    external: true,
+export const metadata: Metadata = {
+  title: "Pricing",
+  description:
+    "Free and Pro pricing placeholders for the SaaS boilerplate, wired to the included Stripe billing flow.",
+  alternates: {
+    canonical: absoluteUrl("/pricing"),
   },
-  {
-    name: "Pro",
-    price: "Configured in Stripe",
-    description: "Use Stripe Checkout for a paid subscription flow.",
-    features: [
-      "Hosted Stripe Checkout",
-      "Customer Portal",
-      "Webhook subscription sync",
-      "Billing guard helper",
-    ],
-    cta: "Upgrade to Pro",
-    href: "/api/stripe/checkout",
-    external: false,
-  },
-];
+};
 
 export default async function PricingPage() {
   const { user, subscription } = await getCurrentSubscription();
@@ -46,43 +30,26 @@ export default async function PricingPage() {
 
   return (
     <main className="min-h-screen bg-white text-zinc-950">
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
-        <Link className="text-sm font-semibold" href="/">
-          Nextjs - Stripe - Supabase
-        </Link>
-        <Link
-          className="text-sm font-medium text-zinc-600 hover:text-zinc-950"
-          href="/"
-        >
-          Home
-        </Link>
-      </header>
+      <MarketingHeader isSignedIn={Boolean(user)} />
+      <PageHero
+        body="Use these Free and Pro plans as real working placeholders. Replace the names, limits, and offer with your product's actual pricing before launch."
+        eyebrow="Pricing"
+        title="Start free, upgrade through Stripe."
+      />
 
-      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-        <div className="max-w-2xl">
-          <p className="text-sm font-medium text-zinc-500">Pricing</p>
-          <h1 className="mt-3 text-4xl font-semibold text-zinc-950">
-            Start free, wire Pro to Stripe.
-          </h1>
-          <p className="mt-4 text-base leading-7 text-zinc-600">
-            This page is intentionally simple. Replace the plan names, prices,
-            and copy with your product offer before launch.
-          </p>
+      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
+        {user ? (
+          <Alert className="mb-8" variant="info">
+            Current plan: {currentPlanLabel}
+            {hasActiveSubscription ? " - you are already on Pro." : "."}
+          </Alert>
+        ) : null}
 
-          {user ? (
-            <Alert className="mt-6" variant="info">
-              Current plan: {currentPlanLabel}
-              {hasActiveSubscription ? " - you are already on Pro." : "."}
-            </Alert>
-          ) : null}
-        </div>
-
-        <div className="mt-10 grid gap-6 md:grid-cols-2">
-          {plans.map((plan) => {
-            const isCurrentProPlan = plan.name === "Pro" && hasActiveSubscription;
-            const ctaLabel = isCurrentProPlan
-              ? "Manage billing"
-              : plan.cta;
+        <div className="grid gap-6 md:grid-cols-2">
+          {pricingPlans.map((plan) => {
+            const isPro = plan.name === "Pro";
+            const isCurrentProPlan = isPro && hasActiveSubscription;
+            const ctaLabel = isCurrentProPlan ? "Manage billing" : plan.cta;
             const href = isCurrentProPlan ? "/settings/billing" : plan.href;
 
             return (
@@ -95,7 +62,7 @@ export default async function PricingPage() {
                     {plan.name}
                   </h2>
                   {isCurrentProPlan ? (
-                    <span className="rounded-md border border-zinc-200 bg-zinc-50 px-2 py-1 text-xs font-medium text-zinc-700">
+                    <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-700">
                       Current plan
                     </span>
                   ) : null}
@@ -116,23 +83,7 @@ export default async function PricingPage() {
                   ))}
                 </ul>
 
-                {plan.external ? (
-                  <a
-                    className="mt-8 inline-flex h-11 w-full items-center justify-center rounded-md bg-zinc-950 px-5 text-sm font-medium text-white hover:bg-zinc-800"
-                    href={href}
-                    rel="noreferrer"
-                    target="_blank"
-                  >
-                    {ctaLabel}
-                  </a>
-                ) : isCurrentProPlan ? (
-                  <Link
-                    className="mt-8 inline-flex h-11 w-full items-center justify-center rounded-md border border-zinc-300 px-5 text-sm font-medium text-zinc-800 hover:bg-zinc-50"
-                    href={href}
-                  >
-                    {ctaLabel}
-                  </Link>
-                ) : (
+                {isPro && !isCurrentProPlan ? (
                   <form action={href} className="mt-8" method="post">
                     <SubmitButton
                       className="h-11 w-full rounded-md bg-zinc-950 px-5 text-sm font-medium text-white hover:bg-zinc-800"
@@ -141,12 +92,20 @@ export default async function PricingPage() {
                       {ctaLabel}
                     </SubmitButton>
                   </form>
+                ) : (
+                  <Link
+                    className="mt-8 inline-flex h-11 w-full items-center justify-center rounded-md bg-zinc-950 px-5 text-sm font-medium text-white hover:bg-zinc-800"
+                    href={href}
+                  >
+                    {ctaLabel}
+                  </Link>
                 )}
               </section>
             );
           })}
         </div>
       </section>
+      <MarketingFooter />
     </main>
   );
 }

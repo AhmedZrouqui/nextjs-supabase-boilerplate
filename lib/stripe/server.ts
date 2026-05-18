@@ -26,6 +26,10 @@ export function getStripePriceId() {
   return requireEnv("STRIPE_PRICE_ID");
 }
 
+export function getStripeOneTimePriceId() {
+  return requireEnv("STRIPE_ONE_TIME_PRICE_ID");
+}
+
 export function getStripeWebhookSecret() {
   return requireEnv("STRIPE_WEBHOOK_SECRET");
 }

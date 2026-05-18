@@ -10,6 +10,7 @@ This version has breaking changes - APIs, conventions, and file structure may al
 
 - Next.js App Router lives in `app/`.
 - Auth routes live in `app/(auth)`.
+- OAuth callback route lives in `app/auth/callback`.
 - Authenticated product routes live in `app/(app)`.
 - Legal pages live in `app/(legal)`.
 - Pricing lives in `app/pricing`.
@@ -20,6 +21,7 @@ This version has breaking changes - APIs, conventions, and file structure may al
 - Auth actions and guards live in `lib/auth`.
 - Audit logging lives in `lib/audit`.
 - Email delivery and templates live in `lib/email`.
+- SEO content lives in `lib/blog` and `lib/seo`.
 - Billing guards live in `lib/billing`.
 - Entitlements live in `lib/billing/entitlements.ts`.
 - Storage helpers live in `lib/storage`.
@@ -56,6 +58,8 @@ This version has breaking changes - APIs, conventions, and file structure may al
 
 - Use `createClient()` from `lib/supabase/server` for server auth checks.
 - Use `supabase.auth.getUser()` for authorization decisions.
+- Use `requireApiUser()` for private API Route Handlers.
+- Keep OAuth redirects pointed at `/auth/callback`.
 - Protected pages must call `requireUser()` or equivalent server-side guard.
 - Authenticated users should not see `/sign-in` or `/sign-up`.
 - Incomplete onboarding redirects to `/onboarding` before app pages.
@@ -90,7 +94,7 @@ This version has breaking changes - APIs, conventions, and file structure may al
 - Do not create broad client-side auth guards as the only protection.
 - Do not add fake abstractions for tenants, teams, billing, or email before they exist.
 - Do not commit Stripe secret keys or restricted API keys into MCP config files.
-- Stripe webhook writes may use `SUPABASE_SERVICE_ROLE_KEY`, but only in server-only route handlers or server-only libraries.
+- Stripe and Resend webhook writes may use `SUPABASE_SERVICE_ROLE_KEY`, but only in server-only route handlers or server-only libraries.
 - Stripe reconciliation may use `SUPABASE_SERVICE_ROLE_KEY`, but only in server-only libraries.
 - Do not present placeholder legal pages as production legal advice.
 - Do not remove the active-subscription guard from account deletion without changing the billing lifecycle docs.
@@ -122,3 +126,4 @@ This version has breaking changes - APIs, conventions, and file structure may al
 - Use RLS as the database security boundary.
 - Validate webhook signatures before processing payments or emails.
 - Keep Resend calls server-only and use templates from `lib/email/templates`.
+- Keep canonical URLs, sitemap entries, and structured data aligned with `NEXT_PUBLIC_SITE_URL`.

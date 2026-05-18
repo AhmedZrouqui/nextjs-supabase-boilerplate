@@ -1,5 +1,5 @@
 import { AuthForm } from "@/components/auth/auth-form";
-import { signInAction } from "@/lib/auth/actions";
+import { signInAction, signInWithOAuthAction } from "@/lib/auth/actions";
 
 type SignInPageProps = {
   searchParams: Promise<{
@@ -17,6 +17,7 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
       error={params.error}
       message={params.message}
       mode="sign-in"
+      oauthAction={signInWithOAuthAction}
     />
   );
 }

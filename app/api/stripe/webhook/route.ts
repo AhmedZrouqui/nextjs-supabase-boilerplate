@@ -7,6 +7,10 @@ import {
   prepareStripeWebhookEvent,
 } from "@/lib/stripe/webhook-events";
 import {
+  upsertStripePaymentFromCheckoutSession,
+  upsertStripePaymentIntent,
+} from "@/lib/stripe/payment-sync";
+import {
   syncCheckoutSessionSubscription,
   upsertStripeSubscription,
 } from "@/lib/stripe/subscription-sync";
@@ -39,6 +43,11 @@ export async function POST(request: Request) {
   switch (event.type) {
     case "checkout.session.completed":
       await syncCheckoutSessionSubscription(event.data.object);
+      await upsertStripePaymentFromCheckoutSession(event.data.object);
+      break;
+    case "payment_intent.payment_failed":
+    case "payment_intent.succeeded":
+      await upsertStripePaymentIntent(event.data.object);
       break;
     case "customer.subscription.created":
     case "customer.subscription.updated":

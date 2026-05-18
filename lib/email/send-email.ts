@@ -24,7 +24,7 @@ type SendEmailResult =
 
 let resend: Resend | null = null;
 
-function getResendClient() {
+export function getResendClient() {
   if (!env.RESEND_API_KEY) {
     return null;
   }
@@ -34,6 +34,16 @@ function getResendClient() {
   }
 
   return resend;
+}
+
+export function getRequiredResendClient() {
+  const client = getResendClient();
+
+  if (!client) {
+    throw new Error("Missing required environment variable: RESEND_API_KEY");
+  }
+
+  return client;
 }
 
 export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult> {

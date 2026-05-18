@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
+import { requireApiUser } from "@/lib/auth/api";
 import { getStripe } from "@/lib/stripe/server";
-import { createClient } from "@/lib/supabase/server";
 
 function getOrigin(request: Request) {
   const origin = request.headers.get("origin");
@@ -15,13 +15,10 @@ function getOrigin(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { error, supabase, user } = await requireApiUser();
 
-  if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (error) {
+    return error;
   }
 
   const { data: billingCustomer } = await supabase

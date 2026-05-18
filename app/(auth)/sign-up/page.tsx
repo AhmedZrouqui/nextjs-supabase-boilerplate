@@ -1,5 +1,5 @@
 import { AuthForm } from "@/components/auth/auth-form";
-import { signUpAction } from "@/lib/auth/actions";
+import { signInWithOAuthAction, signUpAction } from "@/lib/auth/actions";
 
 type SignUpPageProps = {
   searchParams: Promise<{
@@ -10,5 +10,12 @@ type SignUpPageProps = {
 export default async function SignUpPage({ searchParams }: SignUpPageProps) {
   const params = await searchParams;
 
-  return <AuthForm action={signUpAction} error={params.error} mode="sign-up" />;
+  return (
+    <AuthForm
+      action={signUpAction}
+      error={params.error}
+      mode="sign-up"
+      oauthAction={signInWithOAuthAction}
+    />
+  );
 }

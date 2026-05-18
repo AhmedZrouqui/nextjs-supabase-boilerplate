@@ -1,7 +1,5 @@
-import { NextResponse } from "next/server";
-
+import { requireApiUser } from "@/lib/auth/api";
 import { logEvent } from "@/lib/audit/log-event";
-import { createClient } from "@/lib/supabase/server";
 
 function filenameDate() {
   return new Date().toISOString().slice(0, 10);
@@ -44,13 +42,10 @@ function safeSubscription(subscription: {
 }
 
 export async function GET() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { error, supabase, user } = await requireApiUser();
 
-  if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (error) {
+    return error;
   }
 
   const [

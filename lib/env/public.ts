@@ -12,4 +12,8 @@ for (const [key, value] of Object.entries(requiredPublicEnv)) {
 export const publicEnv = requiredPublicEnv as {
   NEXT_PUBLIC_SUPABASE_URL: string;
   NEXT_PUBLIC_SUPABASE_ANON_KEY: string;
+} & {
+  NEXT_PUBLIC_SITE_URL?: string;
 };
+
+publicEnv.NEXT_PUBLIC_SITE_URL = process.env.NEXT_PUBLIC_SITE_URL;

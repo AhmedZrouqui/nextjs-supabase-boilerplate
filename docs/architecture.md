@@ -10,13 +10,14 @@ For the full documentation map, see `docs/index.md`.
 - Supabase Auth and database access through `@supabase/ssr`.
 - `proxy.ts` refreshes Supabase auth cookies for Next.js 16.
 - Server Actions handle form mutations.
-- Route Handlers are reserved for HTTP endpoints like Stripe webhooks, checkout, and account export.
+- Route Handlers are reserved for HTTP endpoints like Stripe webhooks, Resend webhooks, checkout, and account export.
 
 ## Folders
 
 - `app/(auth)` contains public authentication routes.
 - `app/(app)` contains authenticated product routes, onboarding, and settings home/subpages.
 - `app/(legal)` contains public legal pages.
+- `app/blog` contains the SEO-ready blog index and article pages.
 - `app/pricing` contains the public Free/Pro pricing page.
 - `app/api` contains route handlers.
 - `components` contains small reusable UI.
@@ -26,6 +27,8 @@ For the full documentation map, see `docs/index.md`.
 - `lib/billing` contains subscription reads and billing guards.
 - `lib/billing/entitlements.ts` contains plan-based feature and limit helpers.
 - `lib/email` contains Resend delivery helpers and templates.
+- `lib/blog` contains placeholder SEO blog content.
+- `lib/seo` contains site metadata helpers.
 - `lib/storage` contains Supabase Storage upload and delete helpers.
 - `lib/validation` contains Zod schemas for forms.
 - `lib/notifications` contains URL helpers for redirect-driven notifications.
@@ -37,6 +40,8 @@ For the full documentation map, see `docs/index.md`.
 ## Auth Flow
 
 Authenticated users are redirected away from auth pages. Protected routes call `requireUser()` server-side. Dashboard, settings home, profile settings, sessions, and billing require onboarding to be complete.
+
+OAuth sign-in uses Supabase PKCE flow. The auth buttons call a Server Action, Supabase redirects back to `/auth/callback`, and the callback exchanges the code for a cookie-backed server session before redirecting into the protected app.
 
 ## Account Settings
 
@@ -54,11 +59,17 @@ The app includes App Router `loading.tsx`, `error.tsx`, and `not-found.tsx` file
 
 Email delivery uses Resend through `lib/email/send-email.ts`. Onboarding sends a welcome email through `lib/email/welcome.ts` when Resend environment variables are configured.
 
+Inbound email uses `POST /api/resend/webhook`, verifies Resend's `svix-*` headers, logs webhook deliveries in `public.email_events`, and forwards `email.received` events to `RESEND_FORWARD_TO_EMAIL`.
+
 ## Billing Guards
 
 Premium server routes can call `requireActiveSubscription()` from `lib/billing/subscription.ts`. Unpaid users are redirected to `/upgrade`, where they can start Stripe Checkout.
 
-Stripe webhooks are the normal path for subscription updates. Billing reads also reconcile from Stripe when a customer exists but the local subscription row is missing or inactive, which keeps the UI correct after checkout if local webhook forwarding was not running.
+Stripe webhooks are the normal path for subscription and one-time payment updates. Billing reads also reconcile from Stripe when a customer exists but the local subscription row is missing or inactive, which keeps the UI correct after checkout if local webhook forwarding was not running.
+
+## SEO
+
+Global metadata lives in `app/layout.tsx`. The public marketing surface includes `/blog`, `/blog/[slug]`, `app/sitemap.ts`, `app/robots.ts`, generated OpenGraph/Twitter images, and JSON-LD helpers. Set `NEXT_PUBLIC_SITE_URL` before production so canonical URLs and sitemap entries point at the deployed domain.
 
 ## Forms
 

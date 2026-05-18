@@ -3,11 +3,33 @@ import { Suspense } from "react";
 
 import { ToastProvider } from "@/components/notifications/toast-provider";
 import { UrlToast } from "@/components/notifications/url-toast";
+import { absoluteUrl, siteConfig } from "@/lib/seo/site";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Nextjs - Stripe - Supabase Boilerplate",
-  description: "AI-ready SaaS starter built with Next.js and Supabase.",
+  title: {
+    default: `${siteConfig.name} Boilerplate`,
+    template: `%s | ${siteConfig.name}`,
+  },
+  description: siteConfig.description,
+  metadataBase: new URL(siteConfig.url),
+  alternates: {
+    canonical: absoluteUrl("/"),
+  },
+  applicationName: siteConfig.name,
+  openGraph: {
+    description: siteConfig.description,
+    locale: "en_US",
+    siteName: siteConfig.name,
+    title: `${siteConfig.name} Boilerplate`,
+    type: "website",
+    url: absoluteUrl("/"),
+  },
+  twitter: {
+    card: "summary_large_image",
+    description: siteConfig.description,
+    title: `${siteConfig.name} Boilerplate`,
+  },
 };
 
 export default function RootLayout({

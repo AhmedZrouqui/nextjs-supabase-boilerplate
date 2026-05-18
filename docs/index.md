@@ -14,6 +14,8 @@ Use this map to find the right guide quickly.
 - `docs/forms.md`: React Hook Form, Zod, Server Actions, and pending states.
 - `docs/billing.md`: Stripe Checkout, Customer Portal, webhooks, and subscription guards.
 - `docs/email.md`: Resend sender and welcome email flow.
+- `docs/seo.md`: metadata, blog, sitemap, robots, OpenGraph, and structured data.
+- `public/llms.txt`: public LLM-facing project summary and agent navigation map.
 - `docs/testing.md`: Vitest and Playwright setup.
 - `docs/supabase-local-development.md`: Supabase CLI local workflow.
 - `docs/mcp.md`: Stripe MCP for Cursor, VS Code, and Claude Code.

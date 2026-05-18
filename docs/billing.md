@@ -5,8 +5,9 @@ Stripe Billing is implemented with hosted Checkout and Customer Portal.
 ## Routes
 
 - `POST /api/stripe/checkout`: creates a subscription Checkout Session.
+- `POST /api/stripe/checkout/one-time`: creates a one-time payment Checkout Session.
 - `POST /api/stripe/portal`: creates a Customer Portal Session.
-- `POST /api/stripe/webhook`: verifies Stripe signatures and syncs subscription state.
+- `POST /api/stripe/webhook`: verifies Stripe signatures and syncs subscription and payment state.
 - `/upgrade`: protected upgrade page for accounts without an active subscription.
 
 Checkout redirects back to `/settings/billing?checkout=success`. The billing page reads the local subscription row first, then reconciles from Stripe when a Stripe customer exists but the local subscription is missing or inactive. This protects the user experience when a webhook is delayed or was not running in local development.
@@ -70,6 +71,7 @@ Use these as starter defaults. Replace them when the product's actual limits are
 
 - `STRIPE_SECRET_KEY`
 - `STRIPE_PRICE_ID`
+- `STRIPE_ONE_TIME_PRICE_ID`
 - `STRIPE_WEBHOOK_SECRET`
 - `SUPABASE_SERVICE_ROLE_KEY`
 
@@ -80,13 +82,32 @@ Keep `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, and `SUPABASE_SERVICE_ROLE_KE
 Configure Stripe to send these events:
 
 - `checkout.session.completed`
+- `payment_intent.succeeded`
+- `payment_intent.payment_failed`
 - `customer.subscription.created`
 - `customer.subscription.updated`
 - `customer.subscription.deleted`
 
-The webhook stores subscription status in `public.subscriptions`. Billing reads still go through RLS for authenticated users. Server-only Stripe reconciliation writes use `SUPABASE_SERVICE_ROLE_KEY` through `lib/supabase/admin.ts`.
+The webhook stores subscription status in `public.subscriptions` and one-time payment status in `public.payments`. Billing reads still go through RLS for authenticated users. Server-only Stripe reconciliation writes use `SUPABASE_SERVICE_ROLE_KEY` through `lib/supabase/admin.ts`.
 
 `public.stripe_events` stores webhook event ids, types, processed timestamps, and payloads so duplicate processing is easier to diagnose.
+
+## One-Time Payments
+
+Use `POST /api/stripe/checkout/one-time` for a one-time Checkout Session. The route uses `STRIPE_ONE_TIME_PRICE_ID`, creates or reuses the Stripe customer, and stores `user_id` in Checkout and PaymentIntent metadata. The webhook upserts payment rows for successful and failed payment intents.
+
+Use this for credits, setup fees, downloadable products, or other non-subscription purchases. Replace the placeholder price id with the real product price before using it in production.
+
+## Chargeback Reduction
+
+- Use clear product and plan names in Stripe.
+- Put cancellation and refund terms on `/terms`.
+- Send receipts and onboarding emails from a verified domain.
+- Keep `Manage billing` easy to find.
+- Use Customer Portal for cancellation and payment method updates.
+- Add a monitored support email to transactional email templates.
+- Avoid confusing descriptor text in Stripe account settings.
+- Test failed payment and cancellation flows before launch.
 
 If the Customer Portal shows a subscription but the app shows `none`, check:
 

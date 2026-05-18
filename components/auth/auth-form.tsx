@@ -6,6 +6,7 @@ import { useTransition } from "react";
 import { useForm } from "react-hook-form";
 
 import { PasswordInput } from "@/components/forms/password-input";
+import { SubmitButton } from "@/components/forms/submit-button";
 import { Alert } from "@/components/notifications/alert";
 import { toFormData } from "@/lib/forms/form-data";
 import {
@@ -18,13 +19,20 @@ import {
 type AuthFormProps = {
   mode: "sign-in" | "sign-up";
   action: (formData: FormData) => Promise<void>;
+  oauthAction: (formData: FormData) => Promise<void>;
   error?: string;
   message?: string;
 };
 
 type AuthFormValues = SignInFormValues & Partial<Pick<SignUpFormValues, "full_name">>;
 
-export function AuthForm({ mode, action, error, message }: AuthFormProps) {
+export function AuthForm({
+  mode,
+  action,
+  error,
+  message,
+  oauthAction,
+}: AuthFormProps) {
   const isSignUp = mode === "sign-up";
   const [isPending, startTransition] = useTransition();
   const {
@@ -73,6 +81,29 @@ export function AuthForm({ mode, action, error, message }: AuthFormProps) {
           {message}
         </Alert>
       ) : null}
+
+      <div className="grid gap-3">
+        {(["google", "github"] as const).map((provider) => (
+          <form action={oauthAction} key={provider}>
+            <input name="provider" type="hidden" value={provider} />
+            <input name="next" type="hidden" value="/dashboard" />
+            <SubmitButton
+              className="flex h-10 w-full items-center justify-center gap-2 rounded-md border border-zinc-300 bg-white px-4 text-sm font-medium capitalize text-zinc-800 transition hover:bg-zinc-50"
+              pendingText={`Connecting ${provider}...`}
+            >
+              {isSignUp ? "Sign up" : "Sign in"} with {provider}
+            </SubmitButton>
+          </form>
+        ))}
+      </div>
+
+      <div className="my-6 flex items-center gap-3">
+        <div className="h-px flex-1 bg-zinc-200" />
+        <span className="text-xs font-medium uppercase text-zinc-500">
+          or continue with email
+        </span>
+        <div className="h-px flex-1 bg-zinc-200" />
+      </div>
 
       <form className="space-y-4" onSubmit={handleSubmit(onSubmit)}>
         {isSignUp ? (

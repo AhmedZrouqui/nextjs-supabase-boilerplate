@@ -115,6 +115,50 @@ export type Database = {
           },
         ];
       };
+      payments: {
+        Row: {
+          id: string;
+          user_id: string;
+          stripe_customer_id: string | null;
+          stripe_payment_intent_id: string | null;
+          amount_total: number | null;
+          currency: string | null;
+          status: string | null;
+          payment_status: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id: string;
+          user_id: string;
+          stripe_customer_id?: string | null;
+          stripe_payment_intent_id?: string | null;
+          amount_total?: number | null;
+          currency?: string | null;
+          status?: string | null;
+          payment_status?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          stripe_customer_id?: string | null;
+          stripe_payment_intent_id?: string | null;
+          amount_total?: number | null;
+          currency?: string | null;
+          status?: string | null;
+          payment_status?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "payments_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       audit_logs: {
         Row: {
           id: string;
@@ -171,6 +215,28 @@ export type Database = {
         };
         Relationships: [];
       };
+      email_events: {
+        Row: {
+          id: string;
+          type: string;
+          processed_at: string | null;
+          payload: Json;
+          created_at: string;
+        };
+        Insert: {
+          id: string;
+          type: string;
+          processed_at?: string | null;
+          payload?: Json;
+          created_at?: string;
+        };
+        Update: {
+          type?: string;
+          processed_at?: string | null;
+          payload?: Json;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;
@@ -181,5 +247,7 @@ export type Database = {
 
 export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 export type Subscription = Database["public"]["Tables"]["subscriptions"]["Row"];
+export type Payment = Database["public"]["Tables"]["payments"]["Row"];
 export type AuditLog = Database["public"]["Tables"]["audit_logs"]["Row"];
 export type StripeEvent = Database["public"]["Tables"]["stripe_events"]["Row"];
+export type EmailEvent = Database["public"]["Tables"]["email_events"]["Row"];

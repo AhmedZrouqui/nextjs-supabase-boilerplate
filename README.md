@@ -4,7 +4,7 @@ Production-minded SaaS starter for AI-ready project generation. It uses Next.js 
 
 ## Included
 
-- Email/password auth
+- Email/password auth plus Google and GitHub OAuth buttons
 - Onboarding
 - Dashboard
 - Profile settings with avatar upload
@@ -15,14 +15,20 @@ Production-minded SaaS starter for AI-ready project generation. It uses Next.js 
 - Inline alerts and toast notification pattern
 - Entitlements helper for Free/Pro limits
 - Stripe Checkout, Customer Portal, and webhook sync
+- One-time Stripe payment route and payment records
 - Stripe subscription reconciliation after checkout
 - Billing guard helper and upgrade page
 - Resend transactional email
+- Resend inbound webhook forwarding
+- SEO blog, sitemap, robots, OpenGraph, and structured data
+- `llms.txt` for AI tools and crawlers
 - Vitest and Playwright testing setup
 - React Hook Form and Zod validation
 - Pending submit states for form actions
 - Privacy and terms placeholders
 - Free/Pro pricing page
+- SaaS marketing pages for features, services, about, and contact
+- Working Resend-backed contact form
 - Supabase profile table with RLS
 - Supabase local development docs
 - Loading, error, and not-found states
@@ -42,7 +48,8 @@ Production-minded SaaS starter for AI-ready project generation. It uses Next.js 
 6. Apply `supabase/migrations/0003_avatars_storage.sql`
 7. Apply `supabase/migrations/0004_audit_logs.sql`
 8. Apply `supabase/migrations/0005_stripe_events.sql`
-9. Run locally: `npm run dev`
+9. Apply `supabase/migrations/0006_payments_and_email_events.sql`
+10. Run locally: `npm run dev`
 
 ## Docs
 
@@ -60,6 +67,8 @@ Start with `docs/index.md`.
 - Database: `docs/database.md`
 - Billing: `docs/billing.md`
 - Email: `docs/email.md`
+- SEO: `docs/seo.md`
+- LLM guide: `public/llms.txt`
 - Testing: `docs/testing.md`
 - Local Supabase: `docs/supabase-local-development.md`
 - MCP: `docs/mcp.md`
@@ -72,12 +81,17 @@ Start with `docs/index.md`.
 
 - `NEXT_PUBLIC_SUPABASE_URL`: Supabase project URL.
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`: Supabase anon key.
+- `NEXT_PUBLIC_SITE_URL`: Public site URL for canonical URLs, sitemap, and structured data.
 - `STRIPE_SECRET_KEY`: Server-only Stripe secret key.
 - `STRIPE_WEBHOOK_SECRET`: Stripe webhook signing secret.
 - `STRIPE_PRICE_ID`: Recurring Stripe Price ID used for Checkout.
+- `STRIPE_ONE_TIME_PRICE_ID`: Optional one-time Stripe Price ID used by `/api/stripe/checkout/one-time`.
 - `SUPABASE_SERVICE_ROLE_KEY`: Server-only Supabase key used by Stripe sync and account deletion.
 - `RESEND_API_KEY`: Server-only Resend API key.
 - `RESEND_FROM_EMAIL`: Verified sender used by Resend.
+- `RESEND_WEBHOOK_SECRET`: Resend webhook signing secret.
+- `RESEND_FORWARD_TO_EMAIL`: Address where inbound received emails are forwarded.
+- `CONTACT_TO_EMAIL`: Address where contact form submissions are sent.
 
 See `docs/env.md` for details.
 
@@ -98,6 +112,11 @@ See `docs/account-lifecycle.md` for behavior and production customization notes.
 Create a Supabase project, enable email/password auth, and apply the migrations. The migrations create `public.profiles`, billing tables, the `avatars` storage bucket, RLS policies, and owner-only storage policies.
 
 If email confirmation is enabled, new users must confirm before signing in. If disabled, sign-up redirects directly into onboarding.
+
+For OAuth, enable Google and GitHub providers in Supabase Auth and add these redirect URLs:
+
+- `http://localhost:3000/auth/callback`
+- `https://your-domain.com/auth/callback`
 
 For local Supabase CLI development, see `docs/supabase-local-development.md`.
 
@@ -148,6 +167,8 @@ Apply SQL files in `supabase/migrations` in order. With the Supabase CLI, link y
 3. Create a webhook endpoint for `/api/stripe/webhook`.
 4. Listen for:
    - `checkout.session.completed`
+   - `payment_intent.succeeded`
+   - `payment_intent.payment_failed`
    - `customer.subscription.created`
    - `customer.subscription.updated`
    - `customer.subscription.deleted`
@@ -163,9 +184,19 @@ The app also reconciles the latest Stripe subscription from the customer record 
 1. Verify a sending domain in Resend.
 2. Set `RESEND_API_KEY`.
 3. Set `RESEND_FROM_EMAIL`, for example `Acme <onboarding@acme.com>`.
-4. Complete onboarding to test the welcome email.
+4. Add SPF and DKIM records from Resend.
+5. Add a DMARC record for the sending subdomain.
+6. For inbound email, create a Resend webhook for `/api/resend/webhook`.
+7. Set `RESEND_WEBHOOK_SECRET` and `RESEND_FORWARD_TO_EMAIL`.
+8. Set `CONTACT_TO_EMAIL` for the public contact form.
+9. Complete onboarding to test the welcome email.
+10. Submit `/contact` to test contact delivery.
 
 See `docs/email.md` for the email helper and template pattern.
+
+## SEO Setup
+
+Set `NEXT_PUBLIC_SITE_URL`, replace placeholder blog posts in `lib/blog/posts.ts`, and submit `/sitemap.xml` in Google Search Console after deployment. See `docs/seo.md`.
 
 ## Testing
 

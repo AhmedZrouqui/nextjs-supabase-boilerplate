@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 
+import { requireApiUser } from "@/lib/auth/api";
 import {
   getBillingStateForUser,
   isActiveSubscription,
 } from "@/lib/billing/subscription";
+import { getOrCreateStripeCustomer } from "@/lib/stripe/customers";
 import { getStripe, getStripePriceId } from "@/lib/stripe/server";
-import { createClient } from "@/lib/supabase/server";
 
 function getOrigin(request: Request) {
   const origin = request.headers.get("origin");
@@ -19,13 +20,10 @@ function getOrigin(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { error, supabase, user } = await requireApiUser();
 
-  if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (error) {
+    return error;
   }
 
   const { data: profile } = await supabase
@@ -49,28 +47,15 @@ export async function POST(request: Request) {
     return NextResponse.redirect(new URL("/settings/billing", request.url), 303);
   }
 
-  let customerId = billingCustomer?.stripe_customer_id;
-
-  if (!customerId) {
-    const customer = await stripe.customers.create({
-      email: user.email ?? undefined,
-      name: profile.full_name ?? undefined,
-      metadata: {
-        user_id: user.id,
-      },
-    });
-
-    customerId = customer.id;
-
-    const { error } = await supabase.from("billing_customers").insert({
-      id: user.id,
-      stripe_customer_id: customerId,
-    });
-
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
-    }
-  }
+  const customerId =
+    billingCustomer?.stripe_customer_id ??
+    (await getOrCreateStripeCustomer({
+      email: user.email,
+      name: profile.full_name,
+      stripe,
+      supabase,
+      userId: user.id,
+    }));
 
   const origin = getOrigin(request);
   const session = await stripe.checkout.sessions.create({

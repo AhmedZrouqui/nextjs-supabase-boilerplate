@@ -26,9 +26,15 @@ export async function getUserAndProfile() {
   const { data: createdProfile } = await supabase
     .from("profiles")
     .insert({
+      avatar_url: typeof user.user_metadata?.avatar_url === "string"
+        ? user.user_metadata.avatar_url
+        : null,
       id: user.id,
       email: user.email ?? "",
-      full_name: user.user_metadata?.full_name ?? null,
+      full_name:
+        typeof user.user_metadata?.full_name === "string"
+          ? user.user_metadata.full_name
+          : null,
     })
     .select("*")
     .single();

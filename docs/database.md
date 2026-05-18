@@ -19,9 +19,21 @@ Row Level Security is enabled. Authenticated users can select, insert, and updat
 
 ## Billing
 
-`public.billing_customers` maps Supabase users to Stripe customers. `public.subscriptions` stores synced subscription status from Stripe webhooks and server-side Stripe reconciliation.
+`public.billing_customers` maps Supabase users to Stripe customers. `public.subscriptions` stores synced subscription status from Stripe webhooks and server-side Stripe reconciliation. `public.payments` stores one-time payment records synced from Stripe Checkout and PaymentIntent webhooks.
 
 Authenticated users can read only their own billing rows. Webhook and reconciliation writes use a server-only Supabase service-role client in `lib/supabase/admin.ts`.
+
+`public.payments` stores:
+
+- `user_id`
+- `stripe_customer_id`
+- `stripe_payment_intent_id`
+- `amount_total`
+- `currency`
+- `status`
+- `payment_status`
+- `created_at`
+- `updated_at`
 
 ## Audit Logs
 
@@ -50,6 +62,18 @@ Use `logEvent()` from `lib/audit/log-event.ts` instead of inserting audit rows a
 The webhook inserts one row per Stripe event id and marks it processed after the handler finishes. This helps detect duplicate events and gives a debugging trail when billing state disagrees with Stripe.
 
 The webhook uses the server-only Supabase admin client for this table. No authenticated RLS policies are required for the app because it is not a user-facing data surface.
+
+## Email Events
+
+`public.email_events` stores Resend webhook processing records:
+
+- `id`
+- `type`
+- `processed_at`
+- `payload`
+- `created_at`
+
+The Resend webhook inserts one row per `svix-id` and marks it processed after forwarding an inbound email. This prevents duplicate forwarding when Resend retries a delivery.
 
 ## Storage
 

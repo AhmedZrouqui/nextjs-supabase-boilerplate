@@ -1,0 +1,95 @@
+# Nextjs - Stripe - Supabase Boilerplate
+
+> Production-minded SaaS starter for AI-assisted builders using Next.js App Router, Supabase, Stripe, Resend, Tailwind CSS, TypeScript, and agent-ready project rules.
+
+This repository is a community boilerplate meant to save the first 4-5 hours of repetitive SaaS setup when working with agentic AI. It is a starter, not a finished product. Keep generated product features small, explicit, and aligned with the existing architecture.
+
+## Primary Documentation
+
+- Architecture: /docs/architecture.md
+- Auth: /docs/auth.md
+- Database: /docs/database.md
+- Billing: /docs/billing.md
+- Email: /docs/email.md
+- SEO: /docs/seo.md
+- Storage: /docs/storage.md
+- Account lifecycle: /docs/account-lifecycle.md
+- Launch checklist: /docs/launch-checklist.md
+- Agent guide: /AGENTS.md
+- Cursor rules: /.cursor/rules/nextjs-stripe-supabase-boilerplate.md
+
+## Architecture Summary
+
+- Public marketing routes live in `app/`, including `/`, `/features`, `/services`, `/pricing`, `/about`, `/contact`, `/blog`, `/privacy`, and `/terms`.
+- Auth routes live in `app/(auth)`.
+- Protected application routes live in `app/(app)`.
+- OAuth callback route lives in `app/auth/callback`.
+- API route handlers live in `app/api`.
+- Reusable UI lives in `components`.
+- Supabase clients, auth helpers, billing helpers, email helpers, storage helpers, SEO helpers, and validation schemas live in `lib`.
+- SQL migrations live in `supabase/migrations`.
+- Project docs live in `docs`.
+
+## Included Capabilities
+
+- Email/password auth
+- Google and GitHub OAuth buttons
+- Supabase server-side auth checks
+- protected pages and private API helpers
+- onboarding flow
+- profiles with avatar upload
+- account export, session actions, and delete account flow
+- Stripe subscription Checkout
+- Stripe one-time Checkout
+- Stripe Customer Portal
+- Stripe webhook sync and event logging
+- Free/Pro entitlement helpers
+- Resend transactional email
+- Resend-backed contact form
+- Resend inbound webhook forwarding
+- Supabase RLS migrations
+- Supabase Storage helpers
+- audit log pattern
+- app notifications
+- SEO blog, sitemap, robots, OpenGraph, Twitter images, and JSON-LD
+- testing setup
+- launch checklist
+- AGENTS.md, Cursor rules, VS Code config, GitHub issue templates, and MCP config
+
+## Coding Rules For Agents
+
+- Read `AGENTS.md` before changing code.
+- Read the relevant Next.js docs in `node_modules/next/dist/docs` before editing App Router, Server Actions, Route Handlers, metadata, or proxy code.
+- Prefer Server Components for data reads.
+- Use Server Actions for form mutations.
+- Use Route Handlers for webhooks and external HTTP endpoints.
+- Use `requireUser()` for protected Server Components.
+- Use `requireApiUser()` for private API Route Handlers.
+- Do not rely on client-only auth checks for protected data.
+- Do not bypass Supabase RLS.
+- Keep service-role, Stripe, Resend, and webhook secrets server-only.
+- Verify Stripe and Resend webhook signatures before processing payloads.
+- Keep components small and colocate feature-specific UI under `components`.
+- Keep forms validated with React Hook Form and Zod where the existing form pattern uses them.
+- Add migrations for schema changes.
+- Update docs when changing auth, billing, email, SEO, storage, or database behavior.
+
+## Manual Setup Required
+
+- Configure Supabase project URL and anon key.
+- Apply migrations in `supabase/migrations`.
+- Enable email/password auth in Supabase.
+- Enable Google and GitHub providers in Supabase if OAuth is used.
+- Add `/auth/callback` to Supabase Auth redirect URLs.
+- Configure Stripe secret key, price IDs, webhook secret, and webhook events.
+- Configure Resend API key, verified sending domain, SPF, DKIM, DMARC, and inbound webhook if email receiving is used.
+- Set `NEXT_PUBLIC_SITE_URL` before production for canonical URLs, sitemap, robots, OpenGraph, and structured data.
+
+## Best Next Customizations
+
+- Replace placeholder landing page copy.
+- Replace placeholder blog posts in `lib/blog/posts.ts`.
+- Replace Free/Pro plan limits in `lib/billing/entitlements.ts`.
+- Add product-specific tables with owner-scoped RLS.
+- Add real product routes under `app/(app)`.
+- Add tests for product-specific billing, auth, and database flows.

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import type { Provider } from "@supabase/supabase-js";
 
 import { logEvent } from "@/lib/audit/log-event";
 import {
@@ -38,6 +39,24 @@ function getString(formData: FormData, key: string) {
 
 function authError(path: string, message: string): never {
   redirect(notificationUrl(path, { error: message }));
+}
+
+function getAuthOrigin(headerStore: Headers) {
+  return (
+    headerStore.get("origin") ??
+    process.env.NEXT_PUBLIC_SITE_URL ??
+    "http://localhost:3000"
+  );
+}
+
+function getOAuthProvider(formData: FormData): Provider {
+  const provider = getString(formData, "provider");
+
+  if (provider !== "google" && provider !== "github") {
+    authError("/sign-in", "Unsupported OAuth provider.");
+  }
+
+  return provider;
 }
 
 async function verifyCurrentPassword({
@@ -145,6 +164,31 @@ export async function signOutAction() {
 
   revalidatePath("/", "layout");
   redirect("/sign-in");
+}
+
+export async function signInWithOAuthAction(formData: FormData) {
+  const provider = getOAuthProvider(formData);
+  const supabase = await createClient();
+  const headerStore = await headers();
+  const origin = getAuthOrigin(headerStore);
+  const next = getString(formData, "next") || "/dashboard";
+
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider,
+    options: {
+      redirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}`,
+    },
+  });
+
+  if (error) {
+    authError("/sign-in", error.message);
+  }
+
+  if (!data.url) {
+    authError("/sign-in", "Unable to start OAuth sign in.");
+  }
+
+  redirect(data.url);
 }
 
 export async function completeOnboardingAction(formData: FormData) {
