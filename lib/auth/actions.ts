@@ -4,7 +4,16 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
+import { logEvent } from "@/lib/audit/log-event";
+import {
+  getBillingStateForUser,
+  isActiveSubscription,
+} from "@/lib/billing/subscription";
 import { sendWelcomeEmail } from "@/lib/email/welcome";
+import { notificationUrl } from "@/lib/notifications/redirect";
+import { deleteFile } from "@/lib/storage/delete-file";
+import { uploadFile } from "@/lib/storage/upload-file";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 const MAX_AVATAR_SIZE = 2 * 1024 * 1024;
@@ -28,7 +37,36 @@ function getString(formData: FormData, key: string) {
 }
 
 function authError(path: string, message: string): never {
-  redirect(`${path}?error=${encodeURIComponent(message)}`);
+  redirect(notificationUrl(path, { error: message }));
+}
+
+async function verifyCurrentPassword({
+  email,
+  password,
+  redirectPath,
+  supabase,
+}: {
+  email: string | undefined;
+  password: string;
+  redirectPath: string;
+  supabase: Awaited<ReturnType<typeof createClient>>;
+}) {
+  if (!email) {
+    authError(redirectPath, "This action requires an email/password account.");
+  }
+
+  if (!password) {
+    authError(redirectPath, "Current password is required.");
+  }
+
+  const { error } = await supabase.auth.signInWithPassword({
+    email,
+    password,
+  });
+
+  if (error) {
+    authError(redirectPath, "Current password is incorrect.");
+  }
 }
 
 export async function signInAction(formData: FormData) {
@@ -188,21 +226,29 @@ export async function updateProfileAction(formData: FormData) {
 
     const extension = getAvatarExtension(avatar.type);
     const path = `${user.id}/avatar.${extension}`;
-    const { error: uploadError } = await supabase.storage
-      .from("avatars")
-      .upload(path, avatar, {
-        contentType: avatar.type,
+    try {
+      const result = await uploadFile({
+        allowedMimeTypes: AVATAR_TYPES,
+        bucket: "avatars",
+        client: supabase,
+        file: avatar,
+        maxSizeBytes: MAX_AVATAR_SIZE,
+        path,
         upsert: true,
+        visibility: "public",
       });
 
-    if (uploadError) {
+      if (!result.publicUrl) {
+        throw new Error("Avatar upload did not return a public URL.");
+      }
+
+      avatarUrl = `${result.publicUrl}?v=${Date.now()}`;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Avatar upload failed.";
       redirect(
-        `/settings/profile?error=${encodeURIComponent(uploadError.message)}`,
+        `/settings/profile?error=${encodeURIComponent(message)}`,
       );
     }
-
-    const { data } = supabase.storage.from("avatars").getPublicUrl(path);
-    avatarUrl = `${data.publicUrl}?v=${Date.now()}`;
   }
 
   const profileUpdates = {
@@ -224,6 +270,17 @@ export async function updateProfileAction(formData: FormData) {
       full_name: fullName,
       ...(avatarUrl ? { avatar_url: avatarUrl } : {}),
     },
+  });
+
+  await logEvent({
+    action: "profile.updated",
+    client: supabase,
+    entityId: user.id,
+    entityType: "profile",
+    metadata: {
+      avatar_updated: Boolean(avatarUrl),
+    },
+    userId: user.id,
   });
 
   revalidatePath("/", "layout");
@@ -264,22 +321,12 @@ export async function updatePasswordAction(formData: FormData) {
     redirect("/sign-in");
   }
 
-  if (!user.email) {
-    redirect(
-      `/settings/profile?error=${encodeURIComponent("Password updates require an email/password account.")}`,
-    );
-  }
-
-  const { error: verificationError } = await supabase.auth.signInWithPassword({
+  await verifyCurrentPassword({
     email: user.email,
     password: currentPassword,
+    redirectPath: "/settings/profile",
+    supabase,
   });
-
-  if (verificationError) {
-    redirect(
-      `/settings/profile?error=${encodeURIComponent("Current password is incorrect.")}`,
-    );
-  }
 
   const { error } = await supabase.auth.updateUser({ password });
 
@@ -287,7 +334,167 @@ export async function updatePasswordAction(formData: FormData) {
     redirect(`/settings/profile?error=${encodeURIComponent(error.message)}`);
   }
 
+  await logEvent({
+    action: "password.updated",
+    client: supabase,
+    entityId: user.id,
+    entityType: "user",
+    userId: user.id,
+  });
+
   redirect(
     `/settings/profile?message=${encodeURIComponent("Password updated.")}`,
   );
+}
+
+export async function signOutOtherSessionsAction(formData: FormData) {
+  const currentPassword = getString(formData, "current_password");
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect("/sign-in");
+  }
+
+  await verifyCurrentPassword({
+    email: user.email,
+    password: currentPassword,
+    redirectPath: "/settings/sessions",
+    supabase,
+  });
+
+  const { error } = await supabase.auth.signOut({ scope: "others" });
+
+  if (error) {
+    authError("/settings/sessions", error.message);
+  }
+
+  await logEvent({
+    action: "sessions.signed_out_others",
+    client: supabase,
+    entityId: user.id,
+    entityType: "session",
+    userId: user.id,
+  });
+
+  redirect(
+    `/settings/sessions?message=${encodeURIComponent("Other sessions signed out.")}`,
+  );
+}
+
+export async function signOutAllSessionsAction(formData: FormData) {
+  const currentPassword = getString(formData, "current_password");
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect("/sign-in");
+  }
+
+  await verifyCurrentPassword({
+    email: user.email,
+    password: currentPassword,
+    redirectPath: "/settings/sessions",
+    supabase,
+  });
+
+  await logEvent({
+    action: "sessions.signed_out_all",
+    client: supabase,
+    entityId: user.id,
+    entityType: "session",
+    userId: user.id,
+  });
+
+  const { error } = await supabase.auth.signOut({ scope: "global" });
+
+  if (error) {
+    authError("/settings/sessions", error.message);
+  }
+
+  redirect(
+    `/sign-in?message=${encodeURIComponent("All sessions were signed out.")}`,
+  );
+}
+
+export async function deleteAccountAction(formData: FormData) {
+  const currentPassword = getString(formData, "current_password");
+  const confirmation = getString(formData, "confirmation");
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect("/sign-in");
+  }
+
+  if (confirmation !== "DELETE") {
+    authError("/settings/profile", "Type DELETE to confirm account deletion.");
+  }
+
+  await verifyCurrentPassword({
+    email: user.email,
+    password: currentPassword,
+    redirectPath: "/settings/profile",
+    supabase,
+  });
+
+  const { subscription } = await getBillingStateForUser(supabase, user.id);
+
+  if (isActiveSubscription(subscription)) {
+    authError(
+      "/settings/profile",
+      "Cancel the active subscription in Billing before deleting this account.",
+    );
+  }
+
+  await logEvent({
+    action: "account.deleted",
+    client: supabase,
+    entityId: user.id,
+    entityType: "user",
+    userId: user.id,
+  });
+
+  let admin: ReturnType<typeof createAdminClient>;
+
+  try {
+    admin = createAdminClient();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unable to delete account.";
+    authError("/settings/profile", message);
+  }
+
+  const { data: avatarObjects } = await admin.storage
+    .from("avatars")
+    .list(user.id);
+
+  if (avatarObjects?.length) {
+    try {
+      await deleteFile({
+        bucket: "avatars",
+        client: admin,
+        paths: avatarObjects.map((object) => `${user.id}/${object.name}`),
+      });
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "Unable to delete avatar files.";
+      authError("/settings/profile", message);
+    }
+  }
+
+  const { error } = await admin.auth.admin.deleteUser(user.id);
+
+  if (error) {
+    authError("/settings/profile", error.message);
+  }
+
+  await supabase.auth.signOut({ scope: "global" });
+  revalidatePath("/", "layout");
+  redirect(`/sign-in?message=${encodeURIComponent("Account deleted.")}`);
 }

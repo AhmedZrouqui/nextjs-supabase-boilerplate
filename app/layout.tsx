@@ -1,4 +1,8 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+
+import { ToastProvider } from "@/components/notifications/toast-provider";
+import { UrlToast } from "@/components/notifications/url-toast";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -13,7 +17,14 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="h-full antialiased">
-      <body className="min-h-full bg-white text-zinc-950">{children}</body>
+      <body className="min-h-full bg-white text-zinc-950">
+        <ToastProvider>
+          {children}
+          <Suspense fallback={null}>
+            <UrlToast />
+          </Suspense>
+        </ToastProvider>
+      </body>
     </html>
   );
 }

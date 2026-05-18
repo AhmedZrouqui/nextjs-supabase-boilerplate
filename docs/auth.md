@@ -8,7 +8,9 @@ Authentication uses Supabase Auth with email/password.
 - `/sign-in`: signs in with email/password.
 - `/onboarding`: collects the profile name and marks onboarding complete.
 - `/dashboard`: protected app entry.
+- `/settings`: internal settings home.
 - `/settings/profile`: profile and password settings.
+- `/settings/sessions`: current session details and session revocation.
 
 Authenticated users are redirected away from auth pages. Unauthenticated users are redirected to `/sign-in` for protected routes.
 
@@ -44,8 +46,16 @@ After onboarding, a welcome email is sent when Resend is configured.
 - Updating full name
 - Uploading a JPG, PNG, or WebP avatar up to 2MB
 - Updating password after verifying the current password
+- Exporting account data as JSON
+- Deleting the account after password verification and `DELETE` confirmation
 
-Account deletion is intentionally documented as a placeholder. A production implementation should use a server-only Supabase Admin API flow and product-specific data retention policy.
+`/settings/sessions` supports:
+
+- Reviewing current-session metadata
+- Signing out other devices after password verification
+- Signing out everywhere after password verification
+
+Account deletion uses the server-only Supabase Admin API and requires `SUPABASE_SERVICE_ROLE_KEY`. The starter blocks deletion while an active Stripe subscription exists. Product apps should still review data retention, audit, billing, and support requirements before production.
 
 ## Proxy
 

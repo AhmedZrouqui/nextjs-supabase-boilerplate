@@ -14,7 +14,7 @@ These are public browser-safe Supabase values. Do not put service-role keys in p
 - `STRIPE_SECRET_KEY`: Server-only Stripe secret key.
 - `STRIPE_PRICE_ID`: Recurring Stripe Price ID used by Checkout.
 - `STRIPE_WEBHOOK_SECRET`: Webhook endpoint signing secret.
-- `SUPABASE_SERVICE_ROLE_KEY`: Server-only Supabase service-role key used by Stripe webhooks.
+- `SUPABASE_SERVICE_ROLE_KEY`: Server-only Supabase service-role key used by Stripe sync and account deletion.
 
 Keep these server-only.
 

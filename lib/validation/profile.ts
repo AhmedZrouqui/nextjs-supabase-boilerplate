@@ -41,6 +41,21 @@ export const passwordSchema = z
     path: ["confirm_password"],
   });
 
+export const destructiveAccountActionSchema = z.object({
+  current_password: z.string().min(1, "Current password is required."),
+  confirmation: z.literal("DELETE", {
+    error: "Type DELETE to confirm.",
+  }),
+});
+
+export const sessionActionSchema = z.object({
+  current_password: z.string().min(1, "Current password is required."),
+});
+
 export type OnboardingFormValues = z.infer<typeof onboardingSchema>;
 export type ProfileFormValues = z.infer<typeof profileSchema>;
 export type PasswordFormValues = z.infer<typeof passwordSchema>;
+export type DestructiveAccountActionFormValues = z.infer<
+  typeof destructiveAccountActionSchema
+>;
+export type SessionActionFormValues = z.infer<typeof sessionActionSchema>;

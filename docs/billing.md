@@ -36,6 +36,36 @@ Use `isActiveSubscription(subscription)` when a page needs conditional UI instea
 
 `getBillingStateForUser()` and `getCurrentSubscription()` also reconcile from Stripe when a billing customer exists. The webhook should still be configured because it keeps subscription status current after renewals, cancellations, failed payments, and portal changes.
 
+The billing page shows:
+
+- a current-plan badge in the sidebar
+- a warning banner when Stripe reports `past_due`, `unpaid`, `incomplete`, or `canceled`
+- `Upgrade to Pro` only when the subscription is not active
+- `Manage billing` when a Stripe customer exists
+
+## Entitlements
+
+Use `lib/billing/entitlements.ts` for plan-aware checks instead of only checking subscription activity.
+
+```ts
+import {
+  canUseFeature,
+  getPlanLabel,
+  getPlanLimits,
+} from "@/lib/billing/entitlements";
+
+const label = getPlanLabel(subscription);
+const limits = getPlanLimits(subscription);
+const canExportAi = canUseFeature(subscription, "ai_exports");
+```
+
+Current defaults:
+
+- Free: 3 projects, 1 team member, no AI exports
+- Pro: 25 projects, 5 team members, AI exports enabled
+
+Use these as starter defaults. Replace them when the product's actual limits are known.
+
 ## Required Environment
 
 - `STRIPE_SECRET_KEY`
@@ -55,6 +85,8 @@ Configure Stripe to send these events:
 - `customer.subscription.deleted`
 
 The webhook stores subscription status in `public.subscriptions`. Billing reads still go through RLS for authenticated users. Server-only Stripe reconciliation writes use `SUPABASE_SERVICE_ROLE_KEY` through `lib/supabase/admin.ts`.
+
+`public.stripe_events` stores webhook event ids, types, processed timestamps, and payloads so duplicate processing is easier to diagnose.
 
 If the Customer Portal shows a subscription but the app shows `none`, check:
 

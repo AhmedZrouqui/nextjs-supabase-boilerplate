@@ -6,6 +6,7 @@ import { useTransition } from "react";
 import { useForm } from "react-hook-form";
 
 import { PasswordInput } from "@/components/forms/password-input";
+import { Alert } from "@/components/notifications/alert";
 import { toFormData } from "@/lib/forms/form-data";
 import {
   signInSchema,
@@ -63,14 +64,14 @@ export function AuthForm({ mode, action, error, message }: AuthFormProps) {
       </div>
 
       {error ? (
-        <p className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+        <Alert className="mb-4" variant="error">
           {error}
-        </p>
+        </Alert>
       ) : null}
       {message ? (
-        <p className="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
+        <Alert className="mb-4" variant="success">
           {message}
-        </p>
+        </Alert>
       ) : null}
 
       <form className="space-y-4" onSubmit={handleSubmit(onSubmit)}>

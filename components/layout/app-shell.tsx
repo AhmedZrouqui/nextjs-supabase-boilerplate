@@ -9,11 +9,13 @@ type AppShellProps = {
   email: string;
   name?: string | null;
   avatarUrl?: string | null;
+  planLabel?: string | null;
 };
 
 const navItems = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/settings/profile", label: "Profile" },
+  { href: "/settings/sessions", label: "Sessions" },
   { href: "/settings/billing", label: "Billing" },
 ];
 
@@ -56,7 +58,13 @@ function UserBadge({
   );
 }
 
-export function AppShell({ avatarUrl, children, email, name }: AppShellProps) {
+export function AppShell({
+  avatarUrl,
+  children,
+  email,
+  name,
+  planLabel,
+}: AppShellProps) {
   return (
     <div className="min-h-screen bg-zinc-50 text-zinc-950">
       <aside className="fixed inset-y-0 hidden w-64 flex-col border-r border-zinc-200 bg-white px-5 py-6 md:flex">
@@ -77,7 +85,21 @@ export function AppShell({ avatarUrl, children, email, name }: AppShellProps) {
           </nav>
         </div>
         <div className="mt-auto border-t border-zinc-200 pt-5">
-          <UserBadge avatarUrl={avatarUrl} email={email} name={name} />
+          {planLabel ? (
+            <div className="mb-4">
+              <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">
+                Current plan
+              </p>
+              <p className="mt-1 inline-flex rounded-md border border-zinc-200 bg-zinc-50 px-2 py-1 text-xs font-semibold text-zinc-700">
+                {planLabel}
+              </p>
+            </div>
+          ) : null}
+          <UserBadge
+            avatarUrl={avatarUrl}
+            email={email}
+            name={name}
+          />
         </div>
       </aside>
 
@@ -85,7 +107,11 @@ export function AppShell({ avatarUrl, children, email, name }: AppShellProps) {
         <header className="sticky top-0 z-10 border-b border-zinc-200 bg-white/95 px-4 py-4 backdrop-blur md:px-8">
           <div className="flex items-center justify-between gap-4">
             <div className="md:hidden">
-              <UserBadge avatarUrl={avatarUrl} email={email} name={name} />
+              <UserBadge
+                avatarUrl={avatarUrl}
+                email={email}
+                name={name}
+              />
             </div>
             <form action={signOutAction}>
               <SubmitButton

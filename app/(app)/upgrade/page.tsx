@@ -2,17 +2,24 @@ import { redirect } from "next/navigation";
 
 import { SubmitButton } from "@/components/forms/submit-button";
 import { AppShell } from "@/components/layout/app-shell";
+import { getPlanLabel } from "@/lib/billing/entitlements";
 import { requireUser } from "@/lib/auth/redirects";
-import { getCurrentSubscription, isActiveSubscription } from "@/lib/billing/subscription";
+import {
+  getBillingStateForUser,
+  isActiveSubscription,
+} from "@/lib/billing/subscription";
 
 export default async function UpgradePage() {
-  const { user, profile } = await requireUser();
+  const { supabase, user, profile } = await requireUser();
 
   if (!profile?.onboarding_completed) {
     redirect("/onboarding");
   }
 
-  const { subscription } = await getCurrentSubscription();
+  const { billingCustomer, subscription } = await getBillingStateForUser(
+    supabase,
+    user.id,
+  );
 
   if (isActiveSubscription(subscription)) {
     redirect("/dashboard");
@@ -23,6 +30,7 @@ export default async function UpgradePage() {
       avatarUrl={profile.avatar_url}
       email={user.email ?? ""}
       name={profile.full_name}
+      planLabel={getPlanLabel(subscription)}
     >
       <div className="max-w-3xl">
         <p className="text-sm font-medium text-zinc-500">Upgrade required</p>
@@ -42,14 +50,26 @@ export default async function UpgradePage() {
           <p className="mt-2 text-sm capitalize text-zinc-600">
             {subscription?.status?.replaceAll("_", " ") ?? "No subscription"}
           </p>
-          <form action="/api/stripe/checkout" className="mt-6" method="post">
-            <SubmitButton
-              className="rounded-md bg-zinc-950 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800"
-              pendingText="Opening checkout..."
-            >
-              Upgrade to Pro
-            </SubmitButton>
-          </form>
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            <form action="/api/stripe/checkout" method="post">
+              <SubmitButton
+                className="rounded-md bg-zinc-950 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800"
+                pendingText="Opening checkout..."
+              >
+                Upgrade to Pro
+              </SubmitButton>
+            </form>
+            {billingCustomer?.stripe_customer_id ? (
+              <form action="/api/stripe/portal" method="post">
+                <SubmitButton
+                  className="rounded-md border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-800 hover:bg-zinc-50"
+                  pendingText="Opening portal..."
+                >
+                  Manage billing
+                </SubmitButton>
+              </form>
+            ) : null}
+          </div>
         </section>
       </div>
     </AppShell>

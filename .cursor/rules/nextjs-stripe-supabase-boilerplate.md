@@ -7,9 +7,18 @@
 - Avoid unnecessary dependencies.
 - Ask before changing the auth or database architecture.
 - Prefer server-side auth checks with `supabase.auth.getUser()`.
+- Require current-password re-authentication before destructive account actions.
 - Keep Resend calls server-only.
 - Keep Stripe secret keys and Supabase service-role keys server-only.
 - Use Stripe webhooks as the source of truth for subscription status.
 - Keep Stripe subscription reconciliation in server-only code.
+- Do not delete accounts with active subscriptions unless the billing lifecycle is deliberately changed.
+- Use `logEvent()` for important account, billing, and product mutations.
+- Keep audit logs append-only for authenticated users.
+- Use reusable notification components for success and error messages.
+- Use `notificationUrl()` for Server Action redirects with user-facing messages.
+- Use `canUseFeature()` and `getPlanLimits()` for plan-based gating.
 - Keep upload limits aligned across Zod schemas, Server Actions, Supabase storage migrations, and `next.config.ts`.
+- Use `lib/storage` helpers for Supabase Storage uploads and deletes.
+- Log Stripe webhook events before/after processing so duplicate handling is observable.
 - Do not lower the Server Action body limit below the avatar upload limit.

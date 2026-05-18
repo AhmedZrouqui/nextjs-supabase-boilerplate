@@ -1,6 +1,12 @@
 import Link from "next/link";
 
+import { Alert } from "@/components/notifications/alert";
 import { SubmitButton } from "@/components/forms/submit-button";
+import { getPlanLabel } from "@/lib/billing/entitlements";
+import {
+  getCurrentSubscription,
+  isActiveSubscription,
+} from "@/lib/billing/subscription";
 
 const plans = [
   {
@@ -33,7 +39,11 @@ const plans = [
   },
 ];
 
-export default function PricingPage() {
+export default async function PricingPage() {
+  const { user, subscription } = await getCurrentSubscription();
+  const currentPlanLabel = getPlanLabel(subscription);
+  const hasActiveSubscription = isActiveSubscription(subscription);
+
   return (
     <main className="min-h-screen bg-white text-zinc-950">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
@@ -58,54 +68,83 @@ export default function PricingPage() {
             This page is intentionally simple. Replace the plan names, prices,
             and copy with your product offer before launch.
           </p>
+
+          {user ? (
+            <Alert className="mt-6" variant="info">
+              Current plan: {currentPlanLabel}
+              {hasActiveSubscription ? " - you are already on Pro." : "."}
+            </Alert>
+          ) : null}
         </div>
 
         <div className="mt-10 grid gap-6 md:grid-cols-2">
-          {plans.map((plan) => (
-            <section
-              className="rounded-lg border border-zinc-200 bg-white p-6"
-              key={plan.name}
-            >
-              <h2 className="text-xl font-semibold text-zinc-950">
-                {plan.name}
-              </h2>
-              <p className="mt-3 text-3xl font-semibold text-zinc-950">
-                {plan.price}
-              </p>
-              <p className="mt-3 text-sm leading-6 text-zinc-600">
-                {plan.description}
-              </p>
+          {plans.map((plan) => {
+            const isCurrentProPlan = plan.name === "Pro" && hasActiveSubscription;
+            const ctaLabel = isCurrentProPlan
+              ? "Manage billing"
+              : plan.cta;
+            const href = isCurrentProPlan ? "/settings/billing" : plan.href;
 
-              <ul className="mt-6 space-y-3 text-sm text-zinc-700">
-                {plan.features.map((feature) => (
-                  <li className="flex gap-2" key={feature}>
-                    <span className="mt-1 h-2 w-2 rounded-full bg-zinc-950" />
-                    <span>{feature}</span>
-                  </li>
-                ))}
-              </ul>
+            return (
+              <section
+                className="rounded-lg border border-zinc-200 bg-white p-6"
+                key={plan.name}
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="text-xl font-semibold text-zinc-950">
+                    {plan.name}
+                  </h2>
+                  {isCurrentProPlan ? (
+                    <span className="rounded-md border border-zinc-200 bg-zinc-50 px-2 py-1 text-xs font-medium text-zinc-700">
+                      Current plan
+                    </span>
+                  ) : null}
+                </div>
+                <p className="mt-3 text-3xl font-semibold text-zinc-950">
+                  {plan.price}
+                </p>
+                <p className="mt-3 text-sm leading-6 text-zinc-600">
+                  {plan.description}
+                </p>
 
-              {plan.external ? (
-                <a
-                  className="mt-8 inline-flex h-11 w-full items-center justify-center rounded-md bg-zinc-950 px-5 text-sm font-medium text-white hover:bg-zinc-800"
-                  href={plan.href}
-                  rel="noreferrer"
-                  target="_blank"
-                >
-                  {plan.cta}
-                </a>
-              ) : (
-                <form action={plan.href} className="mt-8" method="post">
-                  <SubmitButton
-                    className="h-11 w-full rounded-md bg-zinc-950 px-5 text-sm font-medium text-white hover:bg-zinc-800"
-                    pendingText="Opening checkout..."
+                <ul className="mt-6 space-y-3 text-sm text-zinc-700">
+                  {plan.features.map((feature) => (
+                    <li className="flex gap-2" key={feature}>
+                      <span className="mt-1 h-2 w-2 rounded-full bg-zinc-950" />
+                      <span>{feature}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                {plan.external ? (
+                  <a
+                    className="mt-8 inline-flex h-11 w-full items-center justify-center rounded-md bg-zinc-950 px-5 text-sm font-medium text-white hover:bg-zinc-800"
+                    href={href}
+                    rel="noreferrer"
+                    target="_blank"
                   >
-                    {plan.cta}
-                  </SubmitButton>
-                </form>
-              )}
-            </section>
-          ))}
+                    {ctaLabel}
+                  </a>
+                ) : isCurrentProPlan ? (
+                  <Link
+                    className="mt-8 inline-flex h-11 w-full items-center justify-center rounded-md border border-zinc-300 px-5 text-sm font-medium text-zinc-800 hover:bg-zinc-50"
+                    href={href}
+                  >
+                    {ctaLabel}
+                  </Link>
+                ) : (
+                  <form action={href} className="mt-8" method="post">
+                    <SubmitButton
+                      className="h-11 w-full rounded-md bg-zinc-950 px-5 text-sm font-medium text-white hover:bg-zinc-800"
+                      pendingText="Opening checkout..."
+                    >
+                      {ctaLabel}
+                    </SubmitButton>
+                  </form>
+                )}
+              </section>
+            );
+          })}
         </div>
       </section>
     </main>

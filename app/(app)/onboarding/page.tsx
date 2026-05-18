@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 
+import { PageNotification } from "@/components/notifications/page-notification";
 import { OnboardingForm } from "@/components/onboarding/onboarding-form";
 import { completeOnboardingAction } from "@/lib/auth/actions";
 import { requireUser } from "@/lib/auth/redirects";
@@ -33,11 +34,7 @@ export default async function OnboardingPage({
           Add the name shown inside your workspace.
         </p>
 
-        {params.error ? (
-          <p className="mt-6 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-            {params.error}
-          </p>
-        ) : null}
+        <PageNotification error={params.error} />
 
         <OnboardingForm
           action={completeOnboardingAction}

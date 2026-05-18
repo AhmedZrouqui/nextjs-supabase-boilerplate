@@ -18,6 +18,8 @@ Keep service-role, Stripe, webhook, and email keys server-only.
 
 - Apply all migrations in `supabase/migrations`.
 - Confirm RLS is enabled on application tables.
+- Confirm `audit_logs` has no authenticated update or delete policies.
+- Confirm `stripe_events` exists if webhook debugging and duplicate detection are needed.
 - Confirm Auth email/password settings.
 - Confirm the `avatars` storage bucket exists and accepts JPG, PNG, and WebP files up to 2MB.
 - Add production site URL to Supabase Auth URL settings.
@@ -41,6 +43,7 @@ Keep service-role, Stripe, webhook, and email keys server-only.
 - Configure all environment variables.
 - Run `npm run build`.
 - Confirm `/dashboard`, `/settings/profile`, and `/settings/billing` require auth.
+- Confirm `/settings/sessions` requires auth and onboarding.
 - Confirm `/api/stripe/webhook` is reachable by Stripe.
 - Confirm logs are available for failed Server Actions and webhooks.
 
@@ -57,7 +60,10 @@ Keep service-role, Stripe, webhook, and email keys server-only.
 1. Sign up.
 2. Complete onboarding.
 3. Update profile settings, including a valid avatar upload.
-4. Start Stripe Checkout.
-5. Confirm webhook creates or updates a subscription row.
-6. Open Customer Portal.
-7. Sign out and verify protected routes redirect.
+4. Export account data.
+5. Confirm an audit log is written for account export or profile update.
+6. Revoke other sessions from `/settings/sessions`.
+7. Start Stripe Checkout.
+8. Confirm webhook creates or updates a subscription row.
+9. Open Customer Portal.
+10. Sign out and verify protected routes redirect.

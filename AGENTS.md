@@ -14,13 +14,19 @@ This version has breaking changes - APIs, conventions, and file structure may al
 - Legal pages live in `app/(legal)`.
 - Pricing lives in `app/pricing`.
 - Account settings live in `app/(app)/settings/profile`.
+- Session management lives in `app/(app)/settings/sessions`.
 - API endpoints live in `app/api`.
 - Supabase clients and database types live in `lib/supabase`.
 - Auth actions and guards live in `lib/auth`.
+- Audit logging lives in `lib/audit`.
 - Email delivery and templates live in `lib/email`.
 - Billing guards live in `lib/billing`.
+- Entitlements live in `lib/billing/entitlements.ts`.
+- Storage helpers live in `lib/storage`.
 - Stripe subscription reconciliation lives in `lib/stripe/subscription-sync.ts`.
+- Stripe webhook event logging lives in `lib/stripe/webhook-events.ts`.
 - Zod form schemas live in `lib/validation`.
+- Notification helpers live in `lib/notifications`.
 - SQL migrations live in `supabase/migrations`.
 - Local Supabase development docs live in `docs/supabase-local-development.md`.
 - Deployment checklist lives in `docs/deployment.md`.
@@ -37,9 +43,14 @@ This version has breaking changes - APIs, conventions, and file structure may al
 - Keep components small and boring.
 - Use React Hook Form with Zod for user-input forms.
 - Use `SubmitButton` for native Server Action or route-handler forms that need pending states.
+- Use reusable notification components instead of hand-writing alert markup.
+- Use `notificationUrl()` for Server Action redirects with user-facing messages.
+- Use `canUseFeature()` and `getPlanLimits()` for plan-based gating.
 - Keep file upload limits documented in the form schema, server action, Supabase storage migration, and `next.config.ts`.
 - Do not add dependencies unless the feature clearly requires them.
 - Keep TODO comments only for intentionally stubbed integrations.
+- Re-authenticate with the current password before destructive account actions.
+- Use `logEvent()` for meaningful account, billing, and product lifecycle events.
 
 ## Auth Rules
 
@@ -56,6 +67,7 @@ This version has breaking changes - APIs, conventions, and file structure may al
 - Every user-owned table must include RLS policies before app code depends on it.
 - Profile access is owner-only through `profiles.id = auth.uid()`.
 - Avatar storage writes are owner-only under the authenticated user's folder.
+- Audit logs are append-only for authenticated users; do not add user-facing update or delete policies.
 
 ## Adding Features
 
@@ -64,6 +76,9 @@ This version has breaking changes - APIs, conventions, and file structure may al
 - Add shared server logic under `lib/feature-name`.
 - Add tables through a new SQL migration.
 - Update `docs/architecture.md` or `docs/database.md` when architecture or schema changes.
+- Add audit events for important mutations.
+- Add Stripe event rows for webhook handling and debugging.
+- Add page notifications for form outcomes that redirect back to a page.
 - Update `docs/index.md` when adding a new guide.
 - Add or update loading/error states when new route groups introduce distinct failure modes.
 - For upload forms, keep the Server Action body limit higher than the user-facing upload limit so validation errors render in the app.
@@ -78,6 +93,7 @@ This version has breaking changes - APIs, conventions, and file structure may al
 - Stripe webhook writes may use `SUPABASE_SERVICE_ROLE_KEY`, but only in server-only route handlers or server-only libraries.
 - Stripe reconciliation may use `SUPABASE_SERVICE_ROLE_KEY`, but only in server-only libraries.
 - Do not present placeholder legal pages as production legal advice.
+- Do not remove the active-subscription guard from account deletion without changing the billing lifecycle docs.
 
 ## Testing Checklist
 
@@ -92,6 +108,9 @@ This version has breaking changes - APIs, conventions, and file structure may al
 - Verify unpaid premium routes redirect through `requireActiveSubscription()`.
 - Verify `/settings/profile` requires auth and onboarding.
 - Verify `/settings/profile` rejects invalid avatar type and files larger than 2MB with an in-app error.
+- Verify account export requires auth.
+- Verify delete account requires current password, `DELETE` confirmation, and no active subscription.
+- Verify `/settings/sessions` can sign out other sessions and sign out everywhere.
 - Verify RLS blocks access to another user's profile.
 - Verify route loading, error, and not-found states render cleanly.
 - Walk through `docs/deployment.md` before release.

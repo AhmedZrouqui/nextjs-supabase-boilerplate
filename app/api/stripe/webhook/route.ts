@@ -3,6 +3,10 @@ import type Stripe from "stripe";
 
 import { getStripe, getStripeWebhookSecret } from "@/lib/stripe/server";
 import {
+  markStripeWebhookEventProcessed,
+  prepareStripeWebhookEvent,
+} from "@/lib/stripe/webhook-events";
+import {
   syncCheckoutSessionSubscription,
   upsertStripeSubscription,
 } from "@/lib/stripe/subscription-sync";
@@ -26,6 +30,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: message }, { status: 400 });
   }
 
+  const eventState = await prepareStripeWebhookEvent(event);
+
+  if (eventState.duplicate) {
+    return NextResponse.json({ received: true, duplicate: true });
+  }
+
   switch (event.type) {
     case "checkout.session.completed":
       await syncCheckoutSessionSubscription(event.data.object);
@@ -38,6 +48,8 @@ export async function POST(request: Request) {
     default:
       break;
   }
+
+  await markStripeWebhookEventProcessed(event.id);
 
   return NextResponse.json({ received: true });
 }

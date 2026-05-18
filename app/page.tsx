@@ -124,9 +124,14 @@ export default async function Home() {
               "Row Level Security",
               "Tailwind CSS",
               "Server Actions",
+              "Account lifecycle",
+              "Audit logs",
+              "File upload helpers",
+              "Notifications",
               "Stripe Billing",
               "Billing guards",
-              "Resend placeholder",
+              "Entitlements",
+              "Resend email",
               "AGENTS.md rules",
               "Cursor rules",
               "VS Code config",
@@ -153,7 +158,9 @@ export default async function Home() {
       <section className="border-t border-zinc-200 bg-zinc-50">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:px-6 lg:grid-cols-[0.75fr_1fr]">
           <div>
-            <p className="text-sm font-medium text-zinc-500">Architecture</p>
+            <p className="text-sm font-medium text-zinc-500">
+              Folder architecture
+            </p>
             <h2 className="mt-2 text-2xl font-semibold text-zinc-950">
               Clean folders for generated SaaS apps.
             </h2>
@@ -161,25 +168,62 @@ export default async function Home() {
           <div className="overflow-hidden rounded-lg border border-zinc-200 bg-zinc-950 p-4">
             <pre className="overflow-x-auto text-sm leading-6 text-zinc-100">
 {`app/
-  (auth)/sign-in
-  (auth)/sign-up
-  (app)/dashboard
-  (app)/onboarding
-  (app)/settings/profile
-  (app)/settings/billing
-  api/stripe/checkout
+  (auth)/
+    sign-in/
+    sign-up/
+  (app)/
+    dashboard/
+    onboarding/
+    settings/
+      profile/
+      sessions/
+      billing/
+    upgrade/
+  (legal)/
+    privacy/
+    terms/
+  api/
+    account/
+      export/
+    stripe/
+      checkout/
+      portal/
+      webhook/
+  pricing/
 components/
   auth/
   dashboard/
+  forms/
   layout/
+  notifications/
+  onboarding/
+  settings/
 lib/
+  audit/
   auth/
+  billing/
+    entitlements.ts
   email/
+    templates/
   env/
+  forms/
+  notifications/
+  storage/
+  stripe/
   supabase/
+  validation/
 supabase/
   migrations/
-docs/`}
+  seed.sql
+docs/
+  launch-checklist.md
+.cursor/
+  rules/
+.vscode/
+.github/
+  ISSUE_TEMPLATE/
+AGENTS.md
+.mcp.json`}
             </pre>
           </div>
         </div>
@@ -230,6 +274,34 @@ docs/`}
               {
                 title: "Billing guards",
                 body: "Use `requireActiveSubscription()` to protect premium server routes.",
+              },
+              {
+                title: "Account lifecycle",
+                body: "Export data, manage sessions, and delete accounts with password re-authentication.",
+              },
+              {
+                title: "Audit logs",
+                body: "Append-only event table and helper for account, billing, and product lifecycle events.",
+              },
+              {
+                title: "Storage helpers",
+                body: "Reusable Supabase upload and delete helpers with MIME, size, public URL, and signed URL patterns.",
+              },
+              {
+                title: "Entitlements",
+                body: "Plan-based feature checks and limits for Free and Pro gating.",
+              },
+              {
+                title: "Settings home",
+                body: "A simple internal settings hub for profile, sessions, and billing cards.",
+              },
+              {
+                title: "Launch checklist",
+                body: "A release checklist covering env, migrations, Stripe, email, and monitoring.",
+              },
+              {
+                title: "Notifications",
+                body: "Reusable alerts, URL-driven toasts, and redirect helpers for Server Action outcomes.",
               },
               {
                 title: "GitHub templates",

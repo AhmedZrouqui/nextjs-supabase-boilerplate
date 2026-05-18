@@ -8,6 +8,12 @@ Production-minded SaaS starter for AI-ready project generation. It uses Next.js 
 - Onboarding
 - Dashboard
 - Profile settings with avatar upload
+- Account export, session management, and delete-account flow
+- Settings home with profile, sessions, and billing cards
+- File upload helpers for public and private buckets
+- Audit log table and helper
+- Inline alerts and toast notification pattern
+- Entitlements helper for Free/Pro limits
 - Stripe Checkout, Customer Portal, and webhook sync
 - Stripe subscription reconciliation after checkout
 - Billing guard helper and upgrade page
@@ -34,7 +40,9 @@ Production-minded SaaS starter for AI-ready project generation. It uses Next.js 
 4. Apply `supabase/migrations/0001_profiles.sql`
 5. Apply `supabase/migrations/0002_billing.sql`
 6. Apply `supabase/migrations/0003_avatars_storage.sql`
-7. Run locally: `npm run dev`
+7. Apply `supabase/migrations/0004_audit_logs.sql`
+8. Apply `supabase/migrations/0005_stripe_events.sql`
+9. Run locally: `npm run dev`
 
 ## Docs
 
@@ -42,6 +50,11 @@ Start with `docs/index.md`.
 
 - Architecture: `docs/architecture.md`
 - Auth: `docs/auth.md`
+- Account lifecycle: `docs/account-lifecycle.md`
+- Storage: `docs/storage.md`
+- Audit logs: `docs/audit-logs.md`
+- Notifications: `docs/notifications.md`
+- Launch checklist: `docs/launch-checklist.md`
 - Environment: `docs/env.md`
 - Forms: `docs/forms.md`
 - Database: `docs/database.md`
@@ -62,7 +75,7 @@ Start with `docs/index.md`.
 - `STRIPE_SECRET_KEY`: Server-only Stripe secret key.
 - `STRIPE_WEBHOOK_SECRET`: Stripe webhook signing secret.
 - `STRIPE_PRICE_ID`: Recurring Stripe Price ID used for Checkout.
-- `SUPABASE_SERVICE_ROLE_KEY`: Server-only Supabase key used by Stripe webhooks.
+- `SUPABASE_SERVICE_ROLE_KEY`: Server-only Supabase key used by Stripe sync and account deletion.
 - `RESEND_API_KEY`: Server-only Resend API key.
 - `RESEND_FROM_EMAIL`: Verified sender used by Resend.
 
@@ -73,6 +86,12 @@ See `docs/env.md` for details.
 User-input forms use React Hook Form with Zod schemas from `lib/validation`. Server Actions still repeat critical auth and mutation checks server-side.
 
 See `docs/forms.md` for patterns.
+
+## Account Lifecycle
+
+The starter includes account export, current-session management, sign-out-everywhere actions, and a password-gated delete-account flow. Deletion is blocked while an active Stripe subscription exists.
+
+See `docs/account-lifecycle.md` for behavior and production customization notes.
 
 ## Supabase Setup
 
@@ -85,6 +104,20 @@ For local Supabase CLI development, see `docs/supabase-local-development.md`.
 ## Profile Avatars
 
 Profile settings support JPG, PNG, and WebP avatar uploads up to 2MB. The Supabase storage migration creates a public `avatars` bucket with owner-only writes. `next.config.ts` keeps the Server Action body limit above the product upload limit so the form can show validation errors before Next.js rejects the request body.
+
+For reusable upload patterns, see `docs/storage.md`.
+
+## Audit Logs
+
+The starter includes an append-only `audit_logs` table and `logEvent()` helper for account lifecycle and security events. See `docs/audit-logs.md`.
+
+## Notifications
+
+The starter includes reusable page alerts, URL-driven toasts, and a redirect helper for Server Action success/error messages. See `docs/notifications.md`.
+
+## Entitlements
+
+The starter includes `canUseFeature()` and plan limit helpers for Free/Pro gating. See `docs/billing.md` and `lib/billing/entitlements.ts`.
 
 ## MCP Setup
 
