@@ -1,0 +1,3 @@
+-- Optional local development seed file.
+-- Auth users are managed by Supabase Auth, so user-specific rows are usually
+-- created through sign-up flows instead of static SQL seeds.

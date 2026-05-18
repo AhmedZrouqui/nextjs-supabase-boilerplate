@@ -1,4 +1,18 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
+import { useTransition } from "react";
+import { useForm } from "react-hook-form";
+
+import { PasswordInput } from "@/components/forms/password-input";
+import { toFormData } from "@/lib/forms/form-data";
+import {
+  signInSchema,
+  signUpSchema,
+  type SignInFormValues,
+  type SignUpFormValues,
+} from "@/lib/validation/auth";
 
 type AuthFormProps = {
   mode: "sign-in" | "sign-up";
@@ -7,8 +21,35 @@ type AuthFormProps = {
   message?: string;
 };
 
+type AuthFormValues = SignInFormValues & Partial<Pick<SignUpFormValues, "full_name">>;
+
 export function AuthForm({ mode, action, error, message }: AuthFormProps) {
   const isSignUp = mode === "sign-up";
+  const [isPending, startTransition] = useTransition();
+  const {
+    formState: { errors },
+    handleSubmit,
+    register,
+  } = useForm<AuthFormValues>({
+    resolver: zodResolver(isSignUp ? signUpSchema : signInSchema),
+    defaultValues: {
+      full_name: "",
+      email: "",
+      password: "",
+    },
+  });
+
+  function onSubmit(values: AuthFormValues) {
+    startTransition(() => {
+      void action(
+        toFormData({
+          full_name: values.full_name,
+          email: values.email,
+          password: values.password,
+        }),
+      );
+    });
+  }
 
   return (
     <div className="w-full max-w-sm">
@@ -32,7 +73,7 @@ export function AuthForm({ mode, action, error, message }: AuthFormProps) {
         </p>
       ) : null}
 
-      <form action={action} className="space-y-4">
+      <form className="space-y-4" onSubmit={handleSubmit(onSubmit)}>
         {isSignUp ? (
           <div>
             <label className="text-sm font-medium text-zinc-800" htmlFor="full_name">
@@ -41,10 +82,13 @@ export function AuthForm({ mode, action, error, message }: AuthFormProps) {
             <input
               className="mt-1 h-10 w-full rounded-md border border-zinc-300 px-3 text-sm outline-none focus:border-zinc-950"
               id="full_name"
-              name="full_name"
               type="text"
               autoComplete="name"
+              {...register("full_name")}
             />
+            {errors.full_name ? (
+              <p className="mt-1 text-sm text-red-600">{errors.full_name.message}</p>
+            ) : null}
           </div>
         ) : null}
 
@@ -55,33 +99,36 @@ export function AuthForm({ mode, action, error, message }: AuthFormProps) {
           <input
             className="mt-1 h-10 w-full rounded-md border border-zinc-300 px-3 text-sm outline-none focus:border-zinc-950"
             id="email"
-            name="email"
             type="email"
             autoComplete="email"
-            required
+            {...register("email")}
           />
+          {errors.email ? (
+            <p className="mt-1 text-sm text-red-600">{errors.email.message}</p>
+          ) : null}
         </div>
 
         <div>
           <label className="text-sm font-medium text-zinc-800" htmlFor="password">
             Password
           </label>
-          <input
+          <PasswordInput
             className="mt-1 h-10 w-full rounded-md border border-zinc-300 px-3 text-sm outline-none focus:border-zinc-950"
             id="password"
-            name="password"
-            type="password"
             autoComplete={isSignUp ? "new-password" : "current-password"}
-            minLength={8}
-            required
+            {...register("password")}
           />
+          {errors.password ? (
+            <p className="mt-1 text-sm text-red-600">{errors.password.message}</p>
+          ) : null}
         </div>
 
         <button
           className="h-10 w-full rounded-md bg-zinc-950 px-4 text-sm font-medium text-white transition hover:bg-zinc-800"
+          disabled={isPending}
           type="submit"
         >
-          {isSignUp ? "Sign up" : "Sign in"}
+          {isPending ? "Submitting..." : isSignUp ? "Sign up" : "Sign in"}
         </button>
       </form>
 

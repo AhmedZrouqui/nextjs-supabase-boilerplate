@@ -1,9 +1,26 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
+import { sendWelcomeEmail } from "@/lib/email/welcome";
 import { createClient } from "@/lib/supabase/server";
+
+const MAX_AVATAR_SIZE = 2 * 1024 * 1024;
+const AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+function getAvatarExtension(type: string) {
+  if (type === "image/png") {
+    return "png";
+  }
+
+  if (type === "image/webp") {
+    return "webp";
+  }
+
+  return "jpg";
+}
 
 function getString(formData: FormData, key: string) {
   const value = formData.get(key);
@@ -119,6 +136,158 @@ export async function completeOnboardingAction(formData: FormData) {
     redirect(`/onboarding?error=${encodeURIComponent(error.message)}`);
   }
 
+  if (user.email) {
+    const headerStore = await headers();
+    const origin = headerStore.get("origin") ?? "http://localhost:3000";
+
+    await sendWelcomeEmail({
+      to: user.email,
+      name: fullName,
+      origin,
+      userId: user.id,
+    });
+  }
+
   revalidatePath("/", "layout");
   redirect("/dashboard");
+}
+
+export async function updateProfileAction(formData: FormData) {
+  const fullName = getString(formData, "full_name");
+  const avatar = formData.get("avatar");
+
+  if (!fullName) {
+    redirect(
+      `/settings/profile?error=${encodeURIComponent("Full name is required.")}`,
+    );
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect("/sign-in");
+  }
+
+  let avatarUrl: string | undefined;
+
+  if (avatar instanceof File && avatar.size > 0) {
+    if (avatar.size > MAX_AVATAR_SIZE) {
+      redirect(
+        `/settings/profile?error=${encodeURIComponent("Avatar must be 2MB or smaller.")}`,
+      );
+    }
+
+    if (!AVATAR_TYPES.includes(avatar.type)) {
+      redirect(
+        `/settings/profile?error=${encodeURIComponent("Avatar must be a JPG, PNG, or WebP image.")}`,
+      );
+    }
+
+    const extension = getAvatarExtension(avatar.type);
+    const path = `${user.id}/avatar.${extension}`;
+    const { error: uploadError } = await supabase.storage
+      .from("avatars")
+      .upload(path, avatar, {
+        contentType: avatar.type,
+        upsert: true,
+      });
+
+    if (uploadError) {
+      redirect(
+        `/settings/profile?error=${encodeURIComponent(uploadError.message)}`,
+      );
+    }
+
+    const { data } = supabase.storage.from("avatars").getPublicUrl(path);
+    avatarUrl = `${data.publicUrl}?v=${Date.now()}`;
+  }
+
+  const profileUpdates = {
+    full_name: fullName,
+    ...(avatarUrl ? { avatar_url: avatarUrl } : {}),
+  };
+
+  const { error } = await supabase
+    .from("profiles")
+    .update(profileUpdates)
+    .eq("id", user.id);
+
+  if (error) {
+    redirect(`/settings/profile?error=${encodeURIComponent(error.message)}`);
+  }
+
+  await supabase.auth.updateUser({
+    data: {
+      full_name: fullName,
+      ...(avatarUrl ? { avatar_url: avatarUrl } : {}),
+    },
+  });
+
+  revalidatePath("/", "layout");
+  redirect(
+    `/settings/profile?message=${encodeURIComponent("Profile updated.")}`,
+  );
+}
+
+export async function updatePasswordAction(formData: FormData) {
+  const currentPassword = getString(formData, "current_password");
+  const password = getString(formData, "password");
+  const confirmPassword = getString(formData, "confirm_password");
+
+  if (!currentPassword) {
+    redirect(
+      `/settings/profile?error=${encodeURIComponent("Current password is required.")}`,
+    );
+  }
+
+  if (password.length < 8) {
+    redirect(
+      `/settings/profile?error=${encodeURIComponent("Password must be at least 8 characters.")}`,
+    );
+  }
+
+  if (password !== confirmPassword) {
+    redirect(
+      `/settings/profile?error=${encodeURIComponent("Passwords do not match.")}`,
+    );
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect("/sign-in");
+  }
+
+  if (!user.email) {
+    redirect(
+      `/settings/profile?error=${encodeURIComponent("Password updates require an email/password account.")}`,
+    );
+  }
+
+  const { error: verificationError } = await supabase.auth.signInWithPassword({
+    email: user.email,
+    password: currentPassword,
+  });
+
+  if (verificationError) {
+    redirect(
+      `/settings/profile?error=${encodeURIComponent("Current password is incorrect.")}`,
+    );
+  }
+
+  const { error } = await supabase.auth.updateUser({ password });
+
+  if (error) {
+    redirect(`/settings/profile?error=${encodeURIComponent(error.message)}`);
+  }
+
+  redirect(
+    `/settings/profile?message=${encodeURIComponent("Password updated.")}`,
+  );
 }

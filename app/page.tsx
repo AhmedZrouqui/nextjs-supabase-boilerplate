@@ -14,6 +14,12 @@ export default async function Home() {
           Nextjs - Stripe - Supabase
         </Link>
         <nav className="flex items-center gap-2">
+          <Link
+            className="rounded-md px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100"
+            href="/pricing"
+          >
+            Pricing
+          </Link>
           {user ? (
             <Link
               className="rounded-md bg-zinc-950 px-3 py-2 text-sm font-medium text-white hover:bg-zinc-800"
@@ -44,7 +50,7 @@ export default async function Home() {
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-7 text-zinc-600">
             A clean Next.js boilerplate with Supabase authentication, secure
-            profile data, onboarding, and Stripe-ready billing placeholders.
+            profile data, onboarding, and Stripe Billing integration.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <a
@@ -118,10 +124,19 @@ export default async function Home() {
               "Row Level Security",
               "Tailwind CSS",
               "Server Actions",
-              "Stripe placeholder",
+              "Stripe Billing",
+              "Billing guards",
               "Resend placeholder",
               "AGENTS.md rules",
               "Cursor rules",
+              "VS Code config",
+              "Stripe MCP",
+              "Local Supabase docs",
+              "Loading/error states",
+              "Deployment checklist",
+              "Vitest tests",
+              "Playwright smoke tests",
+              "Legal pages",
               "GitHub templates",
             ].map((item) => (
               <div
@@ -150,6 +165,7 @@ export default async function Home() {
   (auth)/sign-up
   (app)/dashboard
   (app)/onboarding
+  (app)/settings/profile
   (app)/settings/billing
   api/stripe/checkout
 components/
@@ -188,6 +204,34 @@ docs/`}
                 body: "Project-specific guidance for small components, server actions, and database safety.",
               },
               {
+                title: "VS Code config",
+                body: "Recommended extensions, workspace settings, and tasks for common project commands.",
+              },
+              {
+                title: "Stripe MCP",
+                body: "Project-level Cursor and VS Code MCP configs for Stripe's hosted OAuth server.",
+              },
+              {
+                title: "Route states",
+                body: "Root and route-group loading, error, and not-found states for App Router UX.",
+              },
+              {
+                title: "Local Supabase",
+                body: "CLI workflow docs for local Auth, migrations, database resets, and Stripe webhook testing.",
+              },
+              {
+                title: "Deployment checklist",
+                body: "Environment, Supabase, Stripe, security, and smoke-test checks before release.",
+              },
+              {
+                title: "Testing setup",
+                body: "Vitest unit tests and Playwright browser smoke tests are ready to extend.",
+              },
+              {
+                title: "Billing guards",
+                body: "Use `requireActiveSubscription()` to protect premium server routes.",
+              },
+              {
                 title: "GitHub templates",
                 body: "Clean feature, bug, and task templates for SaaS development workflow.",
               },
@@ -221,7 +265,7 @@ docs/`}
             },
             {
               title: "Billing prepared",
-              body: "Stripe checkout has a safe placeholder so real billing can be added intentionally.",
+              body: "Stripe Checkout, Customer Portal, and webhook sync are wired for subscriptions.",
             },
           ].map((feature) => (
             <article key={feature.title}>
@@ -255,6 +299,23 @@ docs/`}
           View on GitHub
         </a>
       </section>
+
+      <footer className="border-t border-zinc-200 bg-white">
+        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-6 text-sm text-zinc-500 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <p>Nextjs - Stripe - Supabase Boilerplate</p>
+          <nav className="flex gap-4">
+            <a className="hover:text-zinc-950" href="/privacy">
+              Privacy
+            </a>
+            <a className="hover:text-zinc-950" href="/terms">
+              Terms
+            </a>
+            <a className="hover:text-zinc-950" href="/pricing">
+              Pricing
+            </a>
+          </nav>
+        </div>
+      </footer>
     </main>
   );
 }

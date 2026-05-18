@@ -11,11 +11,23 @@ This version has breaking changes - APIs, conventions, and file structure may al
 - Next.js App Router lives in `app/`.
 - Auth routes live in `app/(auth)`.
 - Authenticated product routes live in `app/(app)`.
+- Legal pages live in `app/(legal)`.
+- Pricing lives in `app/pricing`.
+- Account settings live in `app/(app)/settings/profile`.
 - API endpoints live in `app/api`.
 - Supabase clients and database types live in `lib/supabase`.
 - Auth actions and guards live in `lib/auth`.
+- Email delivery and templates live in `lib/email`.
+- Billing guards live in `lib/billing`.
+- Stripe subscription reconciliation lives in `lib/stripe/subscription-sync.ts`.
+- Zod form schemas live in `lib/validation`.
 - SQL migrations live in `supabase/migrations`.
-- Project docs live in `docs`.
+- Local Supabase development docs live in `docs/supabase-local-development.md`.
+- Deployment checklist lives in `docs/deployment.md`.
+- Project docs live in `docs`; start at `docs/index.md`.
+- Editor configuration lives in `.cursor` and `.vscode`.
+- Stripe MCP configuration lives in `.cursor/mcp.json` and `.vscode/mcp.json`.
+- Claude Code Stripe MCP configuration lives in `.mcp.json`.
 
 ## Coding Rules
 
@@ -23,6 +35,9 @@ This version has breaking changes - APIs, conventions, and file structure may al
 - Use Server Actions for form mutations when the mutation belongs to a page.
 - Use Route Handlers for HTTP integrations, webhooks, or endpoints called outside React forms.
 - Keep components small and boring.
+- Use React Hook Form with Zod for user-input forms.
+- Use `SubmitButton` for native Server Action or route-handler forms that need pending states.
+- Keep file upload limits documented in the form schema, server action, Supabase storage migration, and `next.config.ts`.
 - Do not add dependencies unless the feature clearly requires them.
 - Keep TODO comments only for intentionally stubbed integrations.
 
@@ -40,6 +55,7 @@ This version has breaking changes - APIs, conventions, and file structure may al
 - Never expose service-role keys to browser code.
 - Every user-owned table must include RLS policies before app code depends on it.
 - Profile access is owner-only through `profiles.id = auth.uid()`.
+- Avatar storage writes are owner-only under the authenticated user's folder.
 
 ## Adding Features
 
@@ -48,6 +64,9 @@ This version has breaking changes - APIs, conventions, and file structure may al
 - Add shared server logic under `lib/feature-name`.
 - Add tables through a new SQL migration.
 - Update `docs/architecture.md` or `docs/database.md` when architecture or schema changes.
+- Update `docs/index.md` when adding a new guide.
+- Add or update loading/error states when new route groups introduce distinct failure modes.
+- For upload forms, keep the Server Action body limit higher than the user-facing upload limit so validation errors render in the app.
 
 ## What Not To Do
 
@@ -55,16 +74,27 @@ This version has breaking changes - APIs, conventions, and file structure may al
 - Do not move away from App Router without asking.
 - Do not create broad client-side auth guards as the only protection.
 - Do not add fake abstractions for tenants, teams, billing, or email before they exist.
+- Do not commit Stripe secret keys or restricted API keys into MCP config files.
+- Stripe webhook writes may use `SUPABASE_SERVICE_ROLE_KEY`, but only in server-only route handlers or server-only libraries.
+- Stripe reconciliation may use `SUPABASE_SERVICE_ROLE_KEY`, but only in server-only libraries.
+- Do not present placeholder legal pages as production legal advice.
 
 ## Testing Checklist
 
 - `npm run typecheck`
 - `npm run lint`
+- `npm run test`
+- `npm run test:e2e`
 - `npm run build`
 - Sign up with email/password.
 - Complete onboarding.
 - Verify `/dashboard` and `/settings/billing` require auth.
+- Verify unpaid premium routes redirect through `requireActiveSubscription()`.
+- Verify `/settings/profile` requires auth and onboarding.
+- Verify `/settings/profile` rejects invalid avatar type and files larger than 2MB with an in-app error.
 - Verify RLS blocks access to another user's profile.
+- Verify route loading, error, and not-found states render cleanly.
+- Walk through `docs/deployment.md` before release.
 
 ## Security Notes
 
@@ -72,3 +102,4 @@ This version has breaking changes - APIs, conventions, and file structure may al
 - Keep secrets server-only.
 - Use RLS as the database security boundary.
 - Validate webhook signatures before processing payments or emails.
+- Keep Resend calls server-only and use templates from `lib/email/templates`.

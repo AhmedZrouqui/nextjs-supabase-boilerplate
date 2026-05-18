@@ -12,7 +12,11 @@ export default async function DashboardPage() {
   }
 
   return (
-    <AppShell email={user.email ?? ""} name={profile.full_name}>
+    <AppShell
+      avatarUrl={profile.avatar_url}
+      email={user.email ?? ""}
+      name={profile.full_name}
+    >
       <div className="max-w-5xl">
         <div className="mb-8">
           <h1 className="text-2xl font-semibold text-zinc-950">Dashboard</h1>
@@ -29,7 +33,7 @@ export default async function DashboardPage() {
             value="0"
           />
           <MetricCard
-            description="Stripe checkout is intentionally left as a placeholder."
+            description="Stripe Checkout and Customer Portal are wired for subscriptions."
             title="Billing"
             value="Setup"
           />

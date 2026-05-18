@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 
+import { OnboardingForm } from "@/components/onboarding/onboarding-form";
 import { completeOnboardingAction } from "@/lib/auth/actions";
 import { requireUser } from "@/lib/auth/redirects";
 
@@ -38,29 +39,10 @@ export default async function OnboardingPage({
           </p>
         ) : null}
 
-        <form action={completeOnboardingAction} className="mt-6 space-y-4">
-          <div>
-            <label className="text-sm font-medium text-zinc-800" htmlFor="full_name">
-              Full name
-            </label>
-            <input
-              className="mt-1 h-10 w-full rounded-md border border-zinc-300 px-3 text-sm outline-none focus:border-zinc-950"
-              defaultValue={profile?.full_name ?? ""}
-              id="full_name"
-              name="full_name"
-              type="text"
-              autoComplete="name"
-              required
-            />
-          </div>
-
-          <button
-            className="h-10 w-full rounded-md bg-zinc-950 px-4 text-sm font-medium text-white transition hover:bg-zinc-800"
-            type="submit"
-          >
-            Continue
-          </button>
-        </form>
+        <OnboardingForm
+          action={completeOnboardingAction}
+          defaultFullName={profile?.full_name}
+        />
       </div>
     </main>
   );
